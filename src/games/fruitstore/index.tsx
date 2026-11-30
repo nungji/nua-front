@@ -73,7 +73,7 @@ export function FruitStoreScene(_props: GameSceneProps) {
           {wide && <Image source={require('../../assets/design/bg/ocean.png')} resizeMode="cover" style={[StyleSheet.absoluteFill, { width, height }]} />}
           <View style={stageSize}>
             <View style={[styles.stage, stageTransform]}>
-              <Board state={{ ...state, screen: 4 }} scale={scale} preview={false} dispatch={() => setOrderOpen(false)} onExit={() => setOrderOpen(false)} onOrder={() => {}} />
+              <Board review state={{ ...state, screen: 4 }} scale={scale} preview={false} dispatch={() => setOrderOpen(false)} onExit={() => setOrderOpen(false)} onOrder={() => {}} />
             </View>
           </View>
         </View>
