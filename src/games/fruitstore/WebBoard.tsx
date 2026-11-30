@@ -1,7 +1,8 @@
+import { useCheckoutMotion, MovingBasket, CustomerReaction } from './GameMotion';
 import { OrderCardMotion } from './OrderCardMotion';
 import { orderFor, orderItems, describeCounts, describeItems, ITEM_NAMES, itemKind } from './game';
 import { useState } from 'react';
-import { Pressable, Text, View, type ViewStyle } from 'react-native';
+import { Animated, Pressable, Text, View, type ViewStyle } from 'react-native';
 import { availablePack, CUSTOMER_COUNT, isShelf, isSuccess, orderSize, type Action, type State } from './game';
 import { Button, DraggablePack, Header } from './Scene';
 import { BasketArt, Character, Coin, CounterArt, Register, ShelfArt, ShellPack, ItemCounts } from './PortraitArt';
@@ -28,8 +29,9 @@ export function WebFruitStoreBoard({ state, scale, preview, dispatch, onExit, on
   const success = isSuccess(scene) || scene === 23;
   const advance = () => dispatch({ type: 'advance', fromScreen: scene });
 
+  const checkout = useCheckoutMotion(scene, preview, WEB_STAGE.width - WEB_BASKET.x, dispatch);
   const drag = (quantity: number) => setDragging(quantity > 0);
-  return <View testID={`fruitstore-screen-${scene + 1}`} style={{ ...WEB_STAGE, overflow: 'hidden' }}>
+  return <Animated.View pointerEvents={checkout.busy ? 'none' : 'auto'} testID={`fruitstore-screen-${scene + 1}`} style={[{ ...WEB_STAGE, overflow: 'hidden' }, checkout.sceneStyle]}>
     <Header state={state} onExit={onExit} />
     {isShelf(scene) ? <>
       <Pressable accessibilityRole="button" accessibilityLabel="주문서 다시 보기" onPress={onOrder} style={[at(905, 85, 170, 65), panel, { flexDirection: 'row', gap: 12 }]}><ItemCounts counts={order} size={30} /></Pressable>
@@ -41,7 +43,8 @@ export function WebFruitStoreBoard({ state, scale, preview, dispatch, onExit, on
       <View testID="shell-counter-target" pointerEvents="none" style={at(WEB_COUNTER_TARGET.x, WEB_COUNTER_TARGET.y, WEB_COUNTER_TARGET.w, WEB_COUNTER_TARGET.h)} /><View testID="shell-shelf-cashier" pointerEvents="none" style={at(910, 240, 170, 190)}><Character kind="cashier" width={170} height={190} /></View>
       <View pointerEvents="none" style={at(895, 430)}><CounterArt width={185} height={100} /></View>
       <View pointerEvents="none" style={at(900, 385)}><Register /></View>
-      {count > 0 ? <DraggablePack rect={WEB_BASKET} label={`바구니 ${describeItems(state.selected)} 꺼내기`} count={count} scale={scale} onTap={() => {}} onDrag={drag} onDrop={(x, y) => { if (containsPoint(WEB_COUNTER_TARGET, x, y)) { dispatch({ type: 'counter' }); return; } const slot = webFloorSlotAt(x, y); if (slot !== null) { dispatch({ type: 'unbasket', slot }); setChosenSlot(slot); } }}><BasketArt count={count} items={state.selected} width={160} height={116} /></DraggablePack> : <View testID="empty-shell-basket" style={at(WEB_BASKET.x, WEB_BASKET.y, WEB_BASKET.w, WEB_BASKET.h)}><BasketArt count={0} width={160} height={116} /></View>}
+      <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', width: WEB_STAGE.width, height: WEB_STAGE.height, zIndex: 6 }, checkout.basketStyle]}>{count > 0 ? <DraggablePack rect={WEB_BASKET} label={`바구니 ${describeItems(state.selected)} 꺼내기`} count={count} scale={scale} onTap={() => {}} onDrag={drag} onDrop={(x, y) => { if (containsPoint(WEB_COUNTER_TARGET, x, y)) { checkout.start(); return; } const slot = webFloorSlotAt(x, y); if (slot !== null) { dispatch({ type: 'unbasket', slot }); setChosenSlot(slot); } }}><BasketArt count={count} items={state.selected} width={160} height={116} /></DraggablePack> : <View testID="empty-shell-basket" style={at(WEB_BASKET.x, WEB_BASKET.y, WEB_BASKET.w, WEB_BASKET.h)}><BasketArt count={0} width={160} height={116} /></View>}</Animated.View>
+      <Button label="바구니 담기 완료" text="✓" x={890} y={490} w={58} h={58} disabled={count === 0 || checkout.busy} onPress={checkout.start} />
       {state.floor.map((group, index) => group.length > 0 && <DraggablePack key={`floor-${index}`} rect={WEB_FLOOR_SLOTS[index]} items={group} separated onDropItem={(id, x, y) => {
         const to = containsPoint(WEB_BASKET, x, y) ? 'basket' : containsPoint(WEB_SHELF, x, y) ? 'shelf' : webFloorSlotAt(x, y);
         if (to !== null) dispatch({ type: 'move-item', from: index, id, to });
@@ -51,14 +54,14 @@ export function WebFruitStoreBoard({ state, scale, preview, dispatch, onExit, on
         else { const slot = webFloorSlotAt(x, y); if (slot !== null && slot !== index) { dispatch({ type: 'move-floor', from: index, to: slot }); setChosenSlot(slot); } }
       }} />)}
       <Text style={[at(535, 340, 240, 65), label, { fontSize: 16, textAlign: 'center' }]}>하나를 끌면 따로 옮겨져요{'\n'}같은 종류끼리 합쳐요</Text>
-      <Text style={[at(710, 550, 370, 50), label, { fontSize: 20, textAlign: 'center' }]}>바구니를 오른쪽{'\n'}카운터로 끌어 주세요 →</Text>
+      <Text style={[at(710, 550, 370, 50), label, { fontSize: 20, textAlign: 'center' }]}>다 담았으면 체크해 주세요 ✓</Text>
       {WEB_PACKS.map((slot, index) => { const remaining = availablePack(state, index).length; return remaining > 0 && <DraggablePack key={`pack-${index}`} rect={slot} items={availablePack(state, index)} label={`${ITEM_NAMES[itemKind(availablePack(state, index)[0])]} 묶음 ${index + 1}, ${remaining}개 바닥에 놓기`} count={remaining} scale={scale} onTap={() => {}} onDrag={drag} onDrop={(x, y) => { const floor = webFloorSlotAt(x, y); if (floor !== null) { dispatch({ type: 'stage-pack', pack: index, slot: floor }); setChosenSlot(floor); } }} />; })}
     </> : <>
       <View pointerEvents="none" style={at(-320, 180)}><ShelfArt /></View>
       <View pointerEvents="none" style={at(345, 255)}><Character kind="cashier" width={180} height={210} /></View>
       <View pointerEvents="none" style={at(290, 430)}><CounterArt width={350} height={130} /></View>
       <View pointerEvents="none" style={at(310, 380)}><Register /></View>
-      {scene < 23 && <View testID="shell-delivery-target" pointerEvents="none" style={at(WEB_CUSTOMER.x, WEB_CUSTOMER.y, WEB_CUSTOMER.w, WEB_CUSTOMER.h)}><Character kind="customer" width={170} height={220} /></View>}
+      {scene < 23 && <View testID="shell-delivery-target" pointerEvents="none" style={at(WEB_CUSTOMER.x, WEB_CUSTOMER.y, WEB_CUSTOMER.w, WEB_CUSTOMER.h)}><CustomerReaction reaction={correction ? 'retry' : success ? 'correct' : 'idle'} preview={preview} width={170} height={220} /></View>}
       {scene === 1 && <View pointerEvents="none" style={[at(775, 370, 90, 65), panel]}><ItemCounts counts={order} size={22} /></View>}
       {scene === 2 && <View pointerEvents="none" style={[at(440, 410, 90, 65), panel]}><ItemCounts counts={order} size={22} /></View>}
       {scene >= 5 && scene < 24 && <Pressable accessibilityRole="button" accessibilityLabel="주문서 다시 보기" onPress={onOrder} style={[at(905, 85, 170, 65), panel]}><ItemCounts counts={order} size={30} /></Pressable>}
@@ -66,9 +69,9 @@ export function WebFruitStoreBoard({ state, scale, preview, dispatch, onExit, on
       {scene === 12 ? <DraggablePack rect={WEB_COUNTER_BASKET} label="손님에게 건넬 바구니" count={count} scale={scale} onTap={() => {}} onDrag={drag} onDrop={(x, y) => {
         if (containsPoint(WEB_CUSTOMER, x, y)) dispatch({ type: 'deliver' });
         else if (x < 160) dispatch({ type: 'shelf' });
-      }}><BasketArt count={count} items={state.selected} width={145} height={105} /></DraggablePack> : scene >= 11 && scene < 23 && <View pointerEvents="none" style={at(scene === 13 ? 640 : 460, 410)}><BasketArt count={count} items={state.selected} width={145} height={105} /></View>}
+      }}><BasketArt count={count} items={state.selected} width={145} height={105} /></DraggablePack> : scene >= 11 && scene < 23 && <MovingBasket key={`basket-${scene}`} x={scene >= 13 ? 640 : 460} y={410} fromX={scene === 11 ? -145 : scene === 13 ? 460 : 640} preview={preview} duration={scene === 13 ? 750 : 600}><BasketArt count={count} items={state.selected} width={145} height={105} /></MovingBasket>}
       {scene === 12 && <Text pointerEvents="none" style={[at(445, 540, 360, 50), label, { fontSize: 18, textAlign: 'center' }]}>← 진열대 · 바구니를 손님에게 →</Text>}
-      {(correction || success) && scene < 23 && <View pointerEvents="none" style={at(500, -90)}><OrderFeedback items={state.selected} order={order} /></View>}
+      {(correction || success) && scene < 23 && <View pointerEvents="none" style={at(500, -90)}><OrderFeedback key={`feedback-${scene}`} items={state.selected} order={order} preview={preview} /></View>}
       {scene === 23 && <View pointerEvents="none" style={[at(370, 385, 180, 55), { flexDirection: 'row', gap: 12 }]}>{[0, 1, 2].map(i => <Coin key={i} size={45} />)}</View>}
       {(scene === 3 || scene === 4 || scene >= 24) && <View pointerEvents="none" style={{ position: 'absolute', ...WEB_STAGE, backgroundColor: '#123D7755' }} />}
       {(scene === 3 || scene === 4) && <OrderCardMotion preview={preview} style={[at(290, 150, 540, 330), panel, { gap: 10, paddingTop: 20, justifyContent: 'flex-start' }]}>
@@ -83,5 +86,5 @@ export function WebFruitStoreBoard({ state, scale, preview, dispatch, onExit, on
         {scene === 25 && <Button label="가게로 돌아가 새로 시작" text="다시 놀기 ⟳" x={130} y={245} w={240} h={65} yellow onPress={() => dispatch({ type: 'restart' })} />}
       </View>}
     </>}
-  </View>;
+  </Animated.View>;
 }

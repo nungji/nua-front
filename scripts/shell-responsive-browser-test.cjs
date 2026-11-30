@@ -24,6 +24,7 @@ const out=path.join(require('node:os').tmpdir(),'nua-shell-mixed');fs.mkdirSync(
   // Orders appear and proceed without a confirmation button.
   await pack('조개',3,3).waitFor();
   assert.equal(await button('계산대로 이동').count(),0);
+  assert.equal(await button('바구니 담기 완료').isDisabled(),true);
   assert.equal(await button('선택한 바닥 묶음에서 하나 떼기').count(),0);
   await press(button('주문서 다시 보기'));await press(button('조개 2개, 산호 3개, 진주 1개 주문 확인'));
   await drag(pack('조개',1,1),spot(0));await drag(pack('조개',2,2),spot(0));
@@ -32,9 +33,9 @@ const out=path.join(require('node:os').tmpdir(),'nua-shell-mixed');fs.mkdirSync(
   await floor(1).waitFor();assert.match(await floor(0).getAttribute('aria-label'),/조개 3개, 산호 0개/);
   await drag(pack('진주',7,1),spot(2));
   for(const i of [0,1,2])await drag(floor(i),await basket().count()?basket():page.getByTestId('empty-shell-basket'),true);
-  await drag(basket(),page.getByTestId('shell-counter-target'));await button('손님에게 건넬 바구니').waitFor();await drag(button('손님에게 건넬 바구니'),page.getByTestId('shell-delivery-target'));
+  const beforeCheckout = await basket().boundingBox();await press(button('바구니 담기 완료'));await page.waitForTimeout(240);const duringCheckout = await basket().boundingBox();assert(duringCheckout.x > beforeCheckout.x + 10);await button('손님에게 건넬 바구니').waitFor();await drag(button('손님에게 건넬 바구니'),page.getByTestId('shell-delivery-target'));
   await page.getByTestId('order-feedback-excess').waitFor();assert.match(await page.getByTestId('order-feedback-excess').getAttribute('aria-label'),/조개 1개 빼 주세요, 산호 1개 더 담아 주세요/);
-  await page.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-correction.png`)});
+  await page.getByTestId('customer-reaction-retry').waitFor();await page.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-correction.png`)});
   await basket().waitFor(); // automatically returns to shelf after picture feedback
   await drag(basket(),spot(0));
   for(const i of [0,1,2])await floor(i).waitFor();
@@ -50,11 +51,11 @@ const out=path.join(require('node:os').tmpdir(),'nua-shell-mixed');fs.mkdirSync(
   await button('바구니 조개 2개, 산호 3개, 진주 1개 꺼내기').waitFor();
   await page.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-basket.png`)});
   if(!mobile){await page.setViewportSize({width:390,height:844});await page.getByTestId('shellstore-portrait').waitFor();await basket().waitFor();await page.setViewportSize({width:1280,height:720});await page.getByTestId('shellstore-wide').waitFor();}
-  await drag(basket(),page.getByTestId('shell-counter-target'));await button('손님에게 건넬 바구니').waitFor();await drag(button('손님에게 건넬 바구니'),page.getByTestId('shell-delivery-target'));await page.getByTestId('order-feedback-correct').waitFor();
+  await press(button('바구니 담기 완료'));await button('손님에게 건넬 바구니').waitFor();await drag(button('손님에게 건넬 바구니'),page.getByTestId('shell-delivery-target'));await page.getByTestId('order-feedback-correct').waitFor();await page.getByTestId('customer-reaction-correct').waitFor();await page.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-correct.png`)});
   await page.getByTestId('fruitstore-screen-24').waitFor();await page.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-reward.png`)});
   await page.getByTestId('fruitstore-screen-5').waitFor(); // next order also automatic
   assert.match(await page.getByTestId('fruitstore-screen-5').innerText(),/×1/);
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${mobile?'mobile touch':'desktop mouse'}: same-kind stacking, single-item drag, basket separation, drag delivery, automatic correction and next order`);await page.close();
+  console.log(`PASS ${mobile?'mobile touch':'desktop mouse'}: same-kind stacking, single-item drag, basket separation, check-button basket animation, correct/retry reactions, delivery and next order`);await page.close();
  }
 }finally{await browser.close()}})();

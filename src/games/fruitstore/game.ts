@@ -169,9 +169,10 @@ export function gameReducer(state: State, action: Action): State {
 export function transitionDelay(screen: number): number | null {
   if ([0, 1, 2].includes(screen)) return 1100;
   if (screen === 24) return 1800;
-  if ([4, 15, 19, 23].includes(screen)) return 3000;
+  if ([15, 19].includes(screen)) return 4500;
+  if ([4, 23].includes(screen)) return 3000;
   if ([3, 5, 6, 11].includes(screen)) return 650;
   if (screen === 13) return 900;
-  if (isSuccess(screen)) return 1500;
+  if (isSuccess(screen)) return 2500;
   return null;
 }
