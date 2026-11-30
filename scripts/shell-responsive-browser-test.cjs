@@ -8,6 +8,8 @@ const out=path.join(require('node:os').tmpdir(),'nua-shell-responsive');require(
  const center=async el=>{const r=await el.boundingBox();return [r.x+r.width/2,r.y+r.height/2];};
  const drag=async(a,b)=>{const from=await center(a),to=await center(b);await page.mouse.move(...from);await page.mouse.down();await page.mouse.move(...to,{steps:25});await page.mouse.up();await page.waitForTimeout(350);};
  await page.goto((process.env.BASE_URL||'http://localhost:8082')+'/games/fruitstore');await page.getByTestId('shellstore-wide').waitFor();
+ const background=await page.getByTestId('shellstore-web-background').boundingBox();
+ assert.deepEqual({x:background.x,y:background.y,width:background.width,height:background.height},{x:0,y:0,width:1440,height:900});
  await button('조개 5개 주문 확인').click();await button('주문서 다시 보기').waitFor();
  await button('주문서 다시 보기').click();await button('조개 5개 주문 확인').click();
  const spot=n=>page.getByTestId('shell-web-floor-'+n);

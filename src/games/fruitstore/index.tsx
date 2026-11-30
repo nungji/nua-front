@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { AccessibilityInfo, AppState, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, AppState, Image, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useStageRouter } from '@/hooks/useStageRouter';
@@ -56,11 +56,12 @@ export function FruitStoreScene(_props: GameSceneProps) {
     dispatch(action);
   };
   const safeArea = { paddingLeft: insets.left, paddingRight: insets.right, paddingTop: insets.top, paddingBottom: insets.bottom };
-  const stageSize = { width: geometry.width, height: geometry.height };
-  const stageTransform = { width: design.width, height: design.height, left: (geometry.width - design.width) / 2, top: (geometry.height - design.height) / 2, transform: [{ scale }] };
+  const stageSize = wide ? { width: availableWidth, height: availableHeight } : { width: geometry.width, height: geometry.height };
+  const stageTransform = { width: design.width, height: design.height, left: (stageSize.width - design.width) / 2, top: (stageSize.height - design.height) / 2, transform: [{ scale }] };
   return (
     <View style={[styles.root, safeArea]}>
       <StatusBar hidden />
+      {wide && <Image testID="shellstore-web-background" source={require('../../assets/design/bg/ocean.png')} resizeMode="cover" style={[StyleSheet.absoluteFill, { width, height }]} />}
       <View testID={wide ? 'shellstore-wide' : 'shellstore-portrait'} style={stageSize} aria-hidden={orderOpen} accessibilityElementsHidden={orderOpen} importantForAccessibility={orderOpen ? 'no-hide-descendants' : 'auto'}>
         <View pointerEvents={preview ? 'none' : 'auto'} style={[styles.stage, stageTransform]}>
           <Board state={shown} scale={scale} preview={preview} dispatch={send} onExit={back} onOrder={() => { if (!preview) setOrderOpen(true); }} />
@@ -68,6 +69,7 @@ export function FruitStoreScene(_props: GameSceneProps) {
       </View>
       <Modal visible={orderOpen && !preview} transparent animationType="none" supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']} onRequestClose={() => setOrderOpen(false)}>
         <View style={[styles.root, safeArea]} accessibilityViewIsModal>
+          {wide && <Image source={require('../../assets/design/bg/ocean.png')} resizeMode="cover" style={[StyleSheet.absoluteFill, { width, height }]} />}
           <View style={stageSize}>
             <View style={[styles.stage, stageTransform]}>
               <Board state={{ ...state, screen: 4 }} scale={scale} preview={false} dispatch={() => setOrderOpen(false)} onExit={() => setOrderOpen(false)} onOrder={() => {}} />

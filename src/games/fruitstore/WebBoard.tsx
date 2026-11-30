@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type ViewStyle } from 'react-native';
 import { availablePack, CUSTOMER_COUNT, isShelf, isSuccess, orderSize, type Action, type State } from './game';
 import { Button, DraggablePack, Header } from './Scene';
 import { BasketArt, Character, Coin, CounterArt, Register, ShelfArt, Shell, ShellPack } from './PortraitArt';
@@ -25,7 +25,6 @@ export function WebFruitStoreBoard({ state, scale, preview, dispatch, onExit, on
   const advance = () => dispatch({ type: 'advance', fromScreen: scene });
   const drag = (quantity: number) => setDragging(quantity > 0);
   return <View testID={`fruitstore-screen-${scene + 1}`} style={{ ...WEB_STAGE, overflow: 'hidden' }}>
-    <Image source={require('../../assets/design/bg/ocean.png')} resizeMode="cover" style={{ position: 'absolute', ...WEB_STAGE }} />
     <Header state={state} onExit={onExit} />
     <Text style={[at(420, 27, 280, 42), label, { color: 'white', textAlign: 'center', fontSize: 30 }]}>조개 상점</Text>
     {scene >= 7 && scene < 24 && <View pointerEvents="none" style={[at(280, 88, 550, 34), { flexDirection: 'row', justifyContent: 'space-between' }]}>{['조개 고르기', '모래 위에서 합치기', '바구니에 담기', '건네주기'].map((step, i) => <View key={step} style={[panel, { paddingHorizontal: 12, borderRadius: 18, opacity: (isShelf(scene) ? (count ? 2 : state.floor.some(group => group.length) ? 1 : 0) : 3) === i ? 1 : .55 }]}><Text style={[label, { fontSize: 13 }]}>{i + 1} {step}</Text></View>)}</View>}
