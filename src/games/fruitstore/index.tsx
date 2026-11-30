@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useStageRouter } from '@/hooks/useStageRouter';
 import type { GameSceneProps } from '../types';
-import { gameReducer, initialState, isShelf, orderSize, transitionDelay } from './game';
+import { gameReducer, initialState, isShelf, orderFor, orderItems, describeCounts, describeItems, transitionDelay } from './game';
 import { COLORS, FruitStoreBoard, SCREENS } from './Scene';
 import { WebFruitStoreBoard } from './WebBoard';
 import { WEB_STAGE, isWideShellLayout } from './webLayout';
@@ -46,11 +46,12 @@ export function FruitStoreScene(_props: GameSceneProps) {
     return () => clearTimeout(timer);
   }, [state.screen, preview, active, orderOpen]);
   useEffect(() => {
-    if (!preview && isShelf(state.screen)) AccessibilityInfo.announceForAccessibility(`바구니에 조개 ${state.selected.length}개. 주문은 ${orderSize(state)}개예요.`);
+    if (!preview && isShelf(state.screen)) AccessibilityInfo.announceForAccessibility(`바구니: ${describeItems(state.selected)}. 주문: ${describeCounts(orderFor(state))}.`);
   }, [state.selected.length, state.screen, preview]);
 
-  const previewCount = [10, 15, 16].includes(previewIndex) ? 6 : [8, 19, 20].includes(previewIndex) ? 3 : previewIndex >= 9 ? 5 : 0;
-  const shown = preview ? { ...state, screen: previewIndex, selected: Array.from({ length: previewCount }, (_, i) => i), completed: previewIndex >= 24 ? 4 : 0, coins: previewIndex >= 24 ? 12 : 0 } : state;
+  const previewOrder = orderFor({ ...state, screen: previewIndex });
+  const previewItems = previewIndex < 8 ? [] : orderItems({ ...previewOrder, shell: previewOrder.shell + ([10, 15, 16].includes(previewIndex) ? 1 : [8, 19, 20].includes(previewIndex) ? -1 : 0) });
+  const shown = preview ? { ...state, screen: previewIndex, selected: previewItems, completed: previewIndex >= 24 ? 4 : 0, coins: previewIndex >= 24 ? 12 : 0 } : state;
   const send = (action: Action) => {
     if (preview) return;
     dispatch(action);
