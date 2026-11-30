@@ -144,7 +144,7 @@ export function gameReducer(state: State, action: Action): State {
     const selected = action.to === 'basket' ? [...state.selected, action.id] : state.selected;
     return { ...state, floor, selected, screen: shelfScreen(selected, state.correction, target) };
   }
-  if (action.type === 'deliver') return isShelf(state.screen) && state.selected.length > 0 ? { ...state, screen: 13 } : state;
+  if (action.type === 'deliver') return state.screen === 12 && state.selected.length > 0 ? { ...state, screen: 13 } : state;
   if (action.type === 'counter') return isShelf(state.screen) && state.selected.length > 0 ? { ...state, screen: 11 } : state;
   if (action.type === 'shelf') {
     if (![12, 15, 19].includes(state.screen)) return state;
@@ -168,6 +168,7 @@ export function gameReducer(state: State, action: Action): State {
 
 export function transitionDelay(screen: number): number | null {
   if ([0, 1, 2].includes(screen)) return 1100;
+  if (screen === 24) return 1800;
   if ([4, 15, 19, 23].includes(screen)) return 3000;
   if ([3, 5, 6, 11].includes(screen)) return 650;
   if (screen === 13) return 900;

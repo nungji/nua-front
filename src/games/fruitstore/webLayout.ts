@@ -2,15 +2,19 @@ import { SHELL_PACKS } from './game';
 import { containsPoint } from './interaction';
 
 export const WEB_STAGE = { width: 1100, height: 619 };
-export const WEB_SHELF = { x: 35, y: 180, w: 360, h: 266 };
-export const WEB_PACKS = SHELL_PACKS.map((quantity, index) => ({ quantity, x: 62 + index % 3 * 104, y: 237 + Math.floor(index / 3) * 64, w: 94, h: 58 }));
-export const WEB_FLOOR = { x: 465, y: 205, w: 220, h: 210 };
-export const WEB_FLOOR_SLOTS = Array.from({ length: 6 }, (_, i) => ({ x: 470 + i % 3 * 71, y: 225 + Math.floor(i / 3) * 95, w: 68, h: 75 }));
-export const WEB_BASKET = { x: 840, y: 300, w: 160, h: 116 };
+export const WEB_SHELF = { x: 25, y: 95, w: 486, h: 359.1 };
+export const WEB_PACKS = SHELL_PACKS.map((quantity, index) => ({ quantity, x: 61 + index % 3 * 140.4, y: 172 + Math.floor(index / 3) * 86.4, w: 126.9, h: 78.3 }));
+export const WEB_FLOOR = { x: 25, y: 480, w: 660, h: 112 };
+export const WEB_FLOOR_SLOTS = Array.from({ length: 6 }, (_, i) => ({ x: 32 + i * 108, y: 492, w: 100, h: 90 }));
+export const WEB_BASKET = { x: 850, y: 425, w: 160, h: 116 };
 export function webFloorSlotAt(x: number, y: number) {
   if (!containsPoint(WEB_FLOOR, x, y)) return null;
-  return Math.min(2, Math.floor((x - WEB_FLOOR.x) / (WEB_FLOOR.w / 3))) + (y < WEB_FLOOR.y + WEB_FLOOR.h / 2 ? 0 : 3);
+  return Math.min(5, Math.floor((x - WEB_FLOOR.x) / (WEB_FLOOR.w / 6)));
 }
 export function isWideShellLayout(platform: string, width: number, height: number, touchPhone = false) {
   return platform === 'web' && !touchPhone && width >= 900 && width > height;
 }
+
+export const WEB_COUNTER_TARGET = { x: 1000, y: 180, w: 100, h: 400 };
+export const WEB_COUNTER_BASKET = { x: 460, y: 410, w: 145, h: 105 };
+export const WEB_CUSTOMER = { x: 735, y: 260, w: 170, h: 220 };

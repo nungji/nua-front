@@ -6,7 +6,7 @@ const advance = s => reduce(s, { type: 'advance', fromScreen: s.screen });
 const start = () => Array.from({ length: 7 }).reduce(advance, initialState);
 const stage = (s, pack, slot = 0) => reduce(s, { type: 'stage-pack', pack, slot });
 const basket = (s, slot = 0) => reduce(s, { type: 'basket-floor', slot });
-const handOver = s => advance(reduce(s, { type: 'deliver' }));
+const handOver = s => advance(reduce(advance(reduce(s, { type: 'counter' })), { type: 'deliver' }));
 const exact = s => ITEM_KINDS.reduce((s, kind, i) => basket(stage(s, i * 3 + orderFor(s)[kind] - 1)), s);
 const conserve = s => {
  const ids = [...s.selected, ...s.floor.flat(), ...SHELL_PACKS.flatMap((_, i) => availablePack(s, i))];
@@ -87,4 +87,12 @@ test('order, correction and reward proceed automatically; empty baskets cannot b
  assert.equal(reduce(start(),{type:'deliver'}).screen,7);
  for(const screen of [4,15,19,23])assert.ok(transitionDelay(screen)>0);
  const wrong=handOver(basket(stage(start(),0)));assert.equal(advance(wrong).screen,20);
+});
+
+test('basket reaches the counter before handover; returning to shelf preserves contents',()=>{
+ const s=exact(start());assert.equal(reduce(s,{type:'deliver'}),s);
+ const arriving=reduce(s,{type:'counter'});assert.equal(arriving.screen,11);
+ const ready=advance(arriving);assert.equal(ready.screen,12);
+ const back=reduce(ready,{type:'shelf'});assert.deepEqual(back.selected,s.selected);
+ assert.equal(reduce(ready,{type:'deliver'}).screen,13);
 });

@@ -32,7 +32,7 @@ const out=path.join(require('node:os').tmpdir(),'nua-shell-mixed');fs.mkdirSync(
   await floor(1).waitFor();assert.match(await floor(0).getAttribute('aria-label'),/조개 3개, 산호 0개/);
   await drag(pack('진주',7,1),spot(2));
   for(const i of [0,1,2])await drag(floor(i),await basket().count()?basket():page.getByTestId('empty-shell-basket'),true);
-  await drag(basket(),page.getByTestId('shell-delivery-target'));
+  await drag(basket(),page.getByTestId('shell-counter-target'));await button('손님에게 건넬 바구니').waitFor();await drag(button('손님에게 건넬 바구니'),page.getByTestId('shell-delivery-target'));
   await page.getByTestId('order-feedback-excess').waitFor();assert.match(await page.getByTestId('order-feedback-excess').getAttribute('aria-label'),/조개 1개 빼 주세요, 산호 1개 더 담아 주세요/);
   await page.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-correction.png`)});
   await basket().waitFor(); // automatically returns to shelf after picture feedback
@@ -50,7 +50,7 @@ const out=path.join(require('node:os').tmpdir(),'nua-shell-mixed');fs.mkdirSync(
   await button('바구니 조개 2개, 산호 3개, 진주 1개 꺼내기').waitFor();
   await page.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-basket.png`)});
   if(!mobile){await page.setViewportSize({width:390,height:844});await page.getByTestId('shellstore-portrait').waitFor();await basket().waitFor();await page.setViewportSize({width:1280,height:720});await page.getByTestId('shellstore-wide').waitFor();}
-  await drag(basket(),page.getByTestId('shell-delivery-target'));await page.getByTestId('order-feedback-correct').waitFor();
+  await drag(basket(),page.getByTestId('shell-counter-target'));await button('손님에게 건넬 바구니').waitFor();await drag(button('손님에게 건넬 바구니'),page.getByTestId('shell-delivery-target'));await page.getByTestId('order-feedback-correct').waitFor();
   await page.getByTestId('fruitstore-screen-24').waitFor();await page.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-reward.png`)});
   await page.getByTestId('fruitstore-screen-5').waitFor(); // next order also automatic
   assert.match(await page.getByTestId('fruitstore-screen-5').innerText(),/×1/);
