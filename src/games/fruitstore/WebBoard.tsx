@@ -38,9 +38,9 @@ export function WebFruitStoreBoard({ state, scale, preview, dispatch, onExit, on
       <View pointerEvents="none" testID="shell-web-floor" style={[at(WEB_FLOOR.x, WEB_FLOOR.y, WEB_FLOOR.w, WEB_FLOOR.h), { borderRadius: 30, backgroundColor: dragging ? '#FFF0C3' : '#FFE7AE', borderWidth: 3, borderStyle: 'dashed', borderColor: 'white' }]} />
       <Text style={[at(535, 170, 240, 80), label, { color: 'white', textAlign: 'center', fontSize: 17 }]}>모래 위에서 합쳐서{'\n'}바구니로 옮겨 주세요</Text>
       {WEB_FLOOR_SLOTS.map((slot, i) => <View testID={`shell-web-floor-${i}`} key={i} pointerEvents="none" style={[at(slot.x, slot.y, slot.w, slot.h), { borderRadius: 18, backgroundColor: '#FFF8D677' }]} />)}
-      <View testID="shell-counter-target" pointerEvents="none" style={at(WEB_COUNTER_TARGET.x, WEB_COUNTER_TARGET.y, WEB_COUNTER_TARGET.w, WEB_COUNTER_TARGET.h)} /><View pointerEvents="none" style={at(1040, 295)}><Character kind="cashier" width={170} height={190} /></View>
-      <View pointerEvents="none" style={at(1030, 460)}><CounterArt width={300} height={112} /></View>
-      <View pointerEvents="none" style={at(1055, 410)}><Register /></View>
+      <View testID="shell-counter-target" pointerEvents="none" style={at(WEB_COUNTER_TARGET.x, WEB_COUNTER_TARGET.y, WEB_COUNTER_TARGET.w, WEB_COUNTER_TARGET.h)} /><View testID="shell-shelf-cashier" pointerEvents="none" style={at(910, 240, 170, 190)}><Character kind="cashier" width={170} height={190} /></View>
+      <View pointerEvents="none" style={at(895, 430)}><CounterArt width={185} height={100} /></View>
+      <View pointerEvents="none" style={at(900, 385)}><Register /></View>
       {count > 0 ? <DraggablePack rect={WEB_BASKET} label={`바구니 ${describeItems(state.selected)} 꺼내기`} count={count} scale={scale} onTap={() => {}} onDrag={drag} onDrop={(x, y) => { if (containsPoint(WEB_COUNTER_TARGET, x, y)) { dispatch({ type: 'counter' }); return; } const slot = webFloorSlotAt(x, y); if (slot !== null) { dispatch({ type: 'unbasket', slot }); setChosenSlot(slot); } }}><BasketArt count={count} items={state.selected} width={160} height={116} /></DraggablePack> : <View testID="empty-shell-basket" style={at(WEB_BASKET.x, WEB_BASKET.y, WEB_BASKET.w, WEB_BASKET.h)}><BasketArt count={0} width={160} height={116} /></View>}
       {state.floor.map((group, index) => group.length > 0 && <DraggablePack key={`floor-${index}`} rect={WEB_FLOOR_SLOTS[index]} items={group} separated onDropItem={(id, x, y) => {
         const to = containsPoint(WEB_BASKET, x, y) ? 'basket' : containsPoint(WEB_SHELF, x, y) ? 'shelf' : webFloorSlotAt(x, y);
@@ -51,7 +51,7 @@ export function WebFruitStoreBoard({ state, scale, preview, dispatch, onExit, on
         else { const slot = webFloorSlotAt(x, y); if (slot !== null && slot !== index) { dispatch({ type: 'move-floor', from: index, to: slot }); setChosenSlot(slot); } }
       }} />)}
       <Text style={[at(535, 340, 240, 65), label, { fontSize: 16, textAlign: 'center' }]}>하나를 끌면 따로 옮겨져요{'\n'}같은 종류끼리 합쳐요</Text>
-      <Text style={[at(810, 550, 260, 50), label, { fontSize: 20, textAlign: 'center' }]}>바구니를 오른쪽{'\n'}카운터로 끌어 주세요 →</Text>
+      <Text style={[at(710, 550, 370, 50), label, { fontSize: 20, textAlign: 'center' }]}>바구니를 오른쪽{'\n'}카운터로 끌어 주세요 →</Text>
       {WEB_PACKS.map((slot, index) => { const remaining = availablePack(state, index).length; return remaining > 0 && <DraggablePack key={`pack-${index}`} rect={slot} items={availablePack(state, index)} label={`${ITEM_NAMES[itemKind(availablePack(state, index)[0])]} 묶음 ${index + 1}, ${remaining}개 바닥에 놓기`} count={remaining} scale={scale} onTap={() => {}} onDrag={drag} onDrop={(x, y) => { const floor = webFloorSlotAt(x, y); if (floor !== null) { dispatch({ type: 'stage-pack', pack: index, slot: floor }); setChosenSlot(floor); } }} />; })}
     </> : <>
       <View pointerEvents="none" style={at(-320, 180)}><ShelfArt /></View>
