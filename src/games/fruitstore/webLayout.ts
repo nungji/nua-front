@@ -17,4 +17,4 @@ export function isWideShellLayout(platform: string, width: number, height: numbe
 
 export const WEB_COUNTER_TARGET = { x: 895, y: 230, w: 185, h: 300 };
 export const WEB_COUNTER_BASKET = { x: 460, y: 410, w: 145, h: 105 };
-export const WEB_CUSTOMER = { x: 735, y: 260, w: 170, h: 220 };
+export const WEB_CUSTOMER = { x: 725, y: 235, w: 230, h: 255 };

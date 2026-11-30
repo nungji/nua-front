@@ -1,5 +1,6 @@
+import { GameText as Text } from '@/components/GameText';
 import { FeedbackMotion } from './GameMotion';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { countItems, describeCounts, ITEM_KINDS, ITEM_NAMES, orderMatches, type Counts } from './game';
 import { SeaItem } from './PortraitArt';
 

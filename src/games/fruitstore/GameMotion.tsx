@@ -1,5 +1,6 @@
+import { GameText as Text } from '@/components/GameText';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, Text, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, type ViewStyle } from 'react-native';
 import { Character } from './PortraitArt';
 import type { Action } from './game';
 
