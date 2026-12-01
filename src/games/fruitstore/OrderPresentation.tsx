@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, View } from 'react-native';
 import { GameText } from '@/components/GameText';
 import { GlossyButton, SeaItem } from './PortraitArt';
-import { describeCounts, ITEM_KINDS, type Counts } from './game';
+import { describeCounts, ITEM_KINDS, ORDER_MOVE_MS, type Counts } from './game';
 
 /** One card, one coordinate system: hand → counter → centered order. */
 export function OrderPresentation({ scene, wide, order, preview, review, onConfirm }: { scene: number; wide: boolean; order: Counts; preview: boolean; review: boolean; onConfirm: () => void }) {
@@ -25,7 +25,7 @@ export function OrderPresentation({ scene, wide, order, preview, review, onConfi
     let disposed = false;
     AccessibilityInfo.isReduceMotionEnabled().then(reduced => {
       if (disposed) return;
-      const animate = (value: Animated.Value, toValue: number) => Animated.timing(value, { toValue, duration: preview || reduced ? 0 : 700, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
+      const animate = (value: Animated.Value, toValue: number) => Animated.timing(value, { toValue, duration: preview || reduced ? 0 : ORDER_MOVE_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
       Animated.parallel([animate(x, targetX), animate(y, targetY), animate(scale, targetScale)]).start();
     });
     return () => { disposed = true; x.stopAnimation(); y.stopAnimation(); scale.stopAnimation(); };

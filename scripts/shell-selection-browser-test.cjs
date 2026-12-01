@@ -17,25 +17,25 @@ const out=path.join(require('node:os').tmpdir(),'nua-shell-selection');fs.mkdirS
    await p.waitForTimeout(250);
   };
   await p.goto((process.env.BASE_URL||'http://localhost:8082')+'/games/fruitstore');
-  await p.getByTestId('shell-item-selection').waitFor();assert(await button('고른 물품으로 가게 시작').isDisabled());
+  await p.getByTestId('shell-item-selection').waitFor();assert.equal(await p.getByTestId('shell-stock-shelf').count(),0);assert(await button('고른 물품으로 가게 시작').isDisabled());
   await press(p.getByTestId('choose-item-fish'));await press(p.getByTestId('choose-item-fish'));assert(await button('고른 물품으로 가게 시작').isDisabled());
   const selected=mobile?kinds:['fish','seaweed'];
   for(const kind of selected)await press(p.getByTestId('choose-item-'+kind));
   await p.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-selection.png`)});
   await press(button('고른 물품으로 가게 시작'));
-  await p.getByTestId('fruitstore-screen-1').waitFor();
+  await p.getByTestId('fruitstore-screen-1').waitFor();if(!mobile)assert.equal(await p.getByTestId('shell-stock-shelf').count(),0);
   await p.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-ground.png`)});
   await p.getByTestId('shell-order-paper').waitFor();let smallWidth=Infinity,maxWidth=0;
   // Observe the same paper through handoff and expansion; no frame may leave the viewport.
-  for(let i=0;i<40;i++){
+  for(let i=0;i<60;i++){
    const r=await p.getByTestId('shell-order-paper').boundingBox();assert(r);assert(r.x>=-1&&r.y>=-1&&r.x+r.width<=viewport.width+1&&r.y+r.height<=viewport.height+1);
    smallWidth=Math.min(smallWidth,r.width);maxWidth=Math.max(maxWidth,r.width);await p.waitForTimeout(100);
   }
   assert(maxWidth>smallWidth*1.8);const modal=await p.getByTestId('shell-order-paper').boundingBox();assert(Math.abs(modal.x+modal.width/2-viewport.width/2)<2);
   await p.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-order.png`)});
   await p.getByTestId('fruitstore-screen-8').waitFor();
-  assert.equal(await p.getByRole('button',{name:/묶음 .* 바닥에 놓기$/}).count(),selected.length*3);
-  for(const kind of kinds.filter(k=>!selected.includes(k)))assert.equal(await p.getByRole('button',{name:new RegExp(`^${names[kinds.indexOf(kind)]} 묶음`)}).count(),0);
+  assert.equal(await p.getByRole('button',{name:/묶음 .* 바닥에 놓기$/}).count(),kinds.length*3);
+  for(const kind of kinds)assert.equal(await p.getByRole('button',{name:new RegExp(`^${names[kinds.indexOf(kind)]} 묶음`)}).count(),3);
   await p.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-shelf.png`)});
   const floor=p.getByTestId(mobile?'shell-floor-0':'shell-web-floor-0');
   for(const [row,kind] of selected.entries()){
@@ -44,9 +44,9 @@ const out=path.join(require('node:os').tmpdir(),'nua-shell-selection');fs.mkdirS
    const basket=p.getByRole('button',{name:/^바구니 .* 꺼내기$/});
    await drag(p.getByRole('group',{name:/^바닥 묶음 1,/}),await basket.count()?basket:p.getByTestId('empty-shell-basket'),true);
   }
-  await press(button('바구니 담기 완료'));await button('손님에게 건넬 바구니').waitFor();
-  await drag(button('손님에게 건넬 바구니'),p.getByTestId('shell-delivery-target'));await p.getByTestId('order-feedback-correct').waitFor();
+  await press(button('바구니 담기 완료'));await p.getByTestId('fruitstore-screen-12').waitFor();const arrival=Date.now();await button('손님에게 건넬 바구니').waitFor();assert(Date.now()-arrival>=1650,'counter arrival has time to settle');
+  await drag(button('손님에게 건넬 바구니'),p.getByTestId('shell-delivery-target'));const handover=Date.now();await p.getByTestId('order-feedback-correct').waitFor();assert(Date.now()-handover>=1400,'handover holds before judging');
   await p.getByTestId('fruitstore-screen-24').waitFor();assert.equal(await p.getByTestId('shellstore-coins').innerText(),'3');
-  assert.deepEqual(errors,[]);console.log(`PASS ${mobile?'mobile five kinds':'desktop fish/seaweed'}: selection, bounded paper animation, chosen shelf, drag and reward`);await p.close();
+  assert.deepEqual(errors,[]);console.log(`PASS ${mobile?'mobile five kinds':'desktop fish/seaweed'}: selection, bounded paper animation, full shelf and paced handover, drag and reward`);await p.close();
  }
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

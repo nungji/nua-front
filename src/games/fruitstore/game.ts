@@ -72,7 +72,7 @@ export type Action =
 export const emptyFloor = (): number[][] => Array.from({ length: 6 }, () => []);
 export const initialState: State = { screen: -1, kinds: [], selected: [], floor: emptyFloor(), completed: 0, coins: 0, correction: null };
 export const availablePack = (state: State, pack: number) => {
-  if (!Number.isInteger(pack) || pack < 0 || pack >= SHELL_PACKS.length || !state.kinds.includes(ITEM_KINDS[Math.floor(pack / 3)])) return [];
+  if (!Number.isInteger(pack) || pack < 0 || pack >= SHELL_PACKS.length) return [];
   const occupied = new Set([...state.selected, ...state.floor.flat()]);
   return packShells(pack).filter(id => !occupied.has(id));
 };
@@ -183,14 +183,21 @@ export function gameReducer(state: State, action: Action): State {
   return state;
 }
 
+// Leave a visible pause after handover animations before changing the scene.
+export const ORDER_MOVE_MS = 1000;
+export const BASKET_MOVE_MS = 1000;
+
 export function transitionDelay(screen: number): number | null {
-  if ([0, 1, 2].includes(screen)) return 1100;
+  if (screen === 0) return 1400;
+  if ([1, 2].includes(screen)) return 2000;
   if (screen === 24) return 1800;
   if ([15, 19].includes(screen)) return 4500;
-  if ([4, 23].includes(screen)) return 3000;
-  if (screen === 3) return 850;
-  if ([5, 6, 11].includes(screen)) return 650;
-  if (screen === 13) return 900;
+  if (screen === 4) return 4000;
+  if (screen === 23) return 3000;
+  if (screen === 3) return ORDER_MOVE_MS + 600;
+  if (screen === 5) return 1200;
+  if (screen === 6) return 2000;
+  if ([11, 13].includes(screen)) return BASKET_MOVE_MS + 800;
   if (isSuccess(screen)) return 2500;
   return null;
 }

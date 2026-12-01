@@ -10,7 +10,7 @@ export function ItemSelection({ state, wide, dispatch, onExit }: { state: State;
   return <View testID="shell-item-selection" style={{ width, height }}>
     {!wide && <Image source={ART.ocean} resizeMode="cover" style={{ position: 'absolute', width, height }} />}
     <Button label="게임 선택으로 돌아가기" text="‹" x={10} y={28} w={54} h={54} onPress={onExit} />
-    <GameBubble label="가게에 놓을 물품을 골라 주세요. 여러 종류를 골라도 돼요." tail="bottom" style={{ position: 'absolute', left: width / 2 - 110, top: 100, width: 220, height: 70 }}>
+    <GameBubble label="손님이 주문할 물품을 골라 주세요. 여러 종류를 골라도 돼요." tail="bottom" style={{ position: 'absolute', left: width / 2 - 110, top: 100, width: 220, height: 70 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}><GameText style={{ fontSize: 32, color: '#148AA7' }}>☝</GameText><SeaItem kind="fish" size={45} /><GameText style={{ fontSize: 32, color: '#148AA7' }}>✓</GameText></View>
     </GameBubble>
     {ITEM_KINDS.map((kind, i) => {

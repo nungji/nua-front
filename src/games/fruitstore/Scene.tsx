@@ -2,7 +2,7 @@ import { PictureHint } from './PictureHint';
 import { GameText as Text } from '@/components/GameText';
 import { useCheckoutMotion, MovingBasket, CustomerReaction } from './GameMotion';
 import { OrderPresentation } from './OrderPresentation';
-import { orderFor, orderItems, describeCounts, describeItems, ITEM_NAMES, itemKind } from './game';
+import { ITEM_KINDS, BASKET_MOVE_MS, orderFor, orderItems, describeCounts, describeItems, ITEM_NAMES, itemKind } from './game';
 import { OrderFeedback } from './OrderFeedback';
 import { useMemo, useRef, useState } from 'react';
 import { Animated, Image, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -106,7 +106,7 @@ export function FruitStoreBoard({ state, scale, preview, dispatch, onExit, onOrd
       <Header state={state} onExit={onExit} />
       {shelf ? <>
         <Order onPress={onOrder} order={order} />
-        <View pointerEvents="none" style={at(15, 147)}><ShelfArt rows={state.kinds.length} /></View>
+        <View pointerEvents="none" style={at(15, 147)}><ShelfArt rows={ITEM_KINDS.length} /></View>
         <View testID="shell-counter-target" pointerEvents="none" style={at(225, 570, 145, 121)}><Character kind="cashier" width={145} height={121} /></View>
         <View pointerEvents="none" style={at(70, 663)}><CounterArt width={310} height={116} /></View>
         <View pointerEvents="none" style={at(303, 616)}><Register /></View>
@@ -128,7 +128,7 @@ export function FruitStoreBoard({ state, scale, preview, dispatch, onExit, onOrd
           if (target !== null && target !== index) { dispatch({ type: 'move-floor', from: index, to: target }); setChosenSlot(target); }
         }} />)}
         <PictureHint kinds={state.kinds} compact mode={count > 0 ? "checkout" : "combine"} style={at(15, 565, 205, 55)} />
-        {shelfSlots(state.kinds).map(slot => { const index = slot.index; const remaining = availablePack(state, index).length; return remaining > 0 && <DraggablePack key={`shelf-${index}`} rect={slot} items={availablePack(state, index)} label={`${ITEM_NAMES[itemKind(availablePack(state, index)[0])]} 묶음 ${index + 1}, ${remaining}개 바닥에 놓기`} count={remaining} scale={scale} onDrag={n => setDragSource(n ? 'shelf' : null)} onTap={() => {}} onDrop={(dropX, dropY) => { const target = floorSlotAt(dropX, dropY); if (target !== null) { dispatch({ type: 'stage-pack', pack: index, slot: target }); setChosenSlot(target); } }} />; })}
+        {shelfSlots(ITEM_KINDS).map(slot => { const index = slot.index; const remaining = availablePack(state, index).length; return remaining > 0 && <DraggablePack key={`shelf-${index}`} rect={slot} items={availablePack(state, index)} label={`${ITEM_NAMES[itemKind(availablePack(state, index)[0])]} 묶음 ${index + 1}, ${remaining}개 바닥에 놓기`} count={remaining} scale={scale} onDrag={n => setDragSource(n ? 'shelf' : null)} onTap={() => {}} onDrop={(dropX, dropY) => { const target = floorSlotAt(dropX, dropY); if (target !== null) { dispatch({ type: 'stage-pack', pack: index, slot: target }); setChosenSlot(target); } }} />; })}
 
       </> : <>
         <View pointerEvents="none" style={at(-18, 220, 130, 15)}><View style={styles.sideShelf} /></View>
@@ -148,7 +148,7 @@ export function FruitStoreBoard({ state, scale, preview, dispatch, onExit, onOrd
         {scene === 12 ? <DraggablePack rect={counterBasket} label="손님에게 건넬 바구니" count={count} scale={scale} onTap={() => {}} onDrag={() => {}} onDrop={(x, y) => {
           if (containsPoint(customer, x, y)) dispatch({ type: 'deliver' });
           else if (x < 100 && y < 360) dispatch({ type: 'shelf' });
-        }}><BasketArt count={count} items={state.selected} width={120} height={87} /></DraggablePack> : scene >= 11 && scene <= 23 && <MovingBasket key={`basket-${scene}`} x={scene >= 13 ? 230 : 145} y={scene >= 13 ? 459 : 520} fromX={scene === 11 ? -120 : scene === 13 ? 145 : 230} fromY={scene === 11 || scene === 13 ? 520 : 459} preview={preview} duration={scene === 13 ? 750 : 600}><BasketArt count={count} items={state.selected} width={120} height={87} /></MovingBasket>}
+        }}><BasketArt count={count} items={state.selected} width={120} height={87} /></DraggablePack> : scene >= 11 && scene <= 23 && <MovingBasket key={`basket-${scene}`} x={scene >= 13 ? 230 : 145} y={scene >= 13 ? 459 : 520} fromX={scene === 11 ? -120 : scene === 13 ? 145 : 230} fromY={scene === 11 || scene === 13 ? 520 : 459} preview={preview} duration={BASKET_MOVE_MS}><BasketArt count={count} items={state.selected} width={120} height={87} /></MovingBasket>}
         {scene === 12 && <PictureHint kinds={state.kinds} mode="deliver" compact style={at(85, 650, 215, 78)} />}
         {(correction || success) && <>
           <View style={[at(54, 571, 282, 76), styles.comparison]}><View><ShellPack count={count} items={state.selected} width={73} height={56} /></View><Text style={[styles.equal, { color: correction ? '#FF3157' : '#25B87C' }]}>{correction ? '≠' : '='}</Text><ShellPack count={target} items={requestedItems} width={95} height={56} separated /></View>

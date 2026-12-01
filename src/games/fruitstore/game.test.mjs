@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gameReducer as reduce, initialState, DEFAULT_KINDS, emptyCounts, availablePack, SHELL_PACKS, orderFor, ORDERS, countItems, orderItems, ITEM_KINDS, itemKind, transitionDelay } from './game.ts';
+import { gameReducer as reduce, initialState, DEFAULT_KINDS, emptyCounts, availablePack, SHELL_PACKS, orderFor, ORDERS, countItems, orderItems, ITEM_KINDS, itemKind, transitionDelay, ORDER_MOVE_MS, BASKET_MOVE_MS } from './game.ts';
 import { BASKET, FLOOR, floorSlotAt, containsPoint } from './interaction.ts';
 const advance = s => reduce(s, { type: 'advance', fromScreen: s.screen });
 const choose = (kinds = DEFAULT_KINDS) => kinds.reduce((s, kind) => reduce(s, {type:'toggle-kind',kind}), initialState);
@@ -12,10 +12,10 @@ const exact = s => s.kinds.reduce((s, kind) => basket(stage(s, ITEM_KINDS.indexO
 const conserve = s => {
  const ids = [...s.selected, ...s.floor.flat(), ...SHELL_PACKS.flatMap((_, i) => availablePack(s, i))];
  for (const group of s.floor) assert.ok(new Set(group.map(itemKind)).size <= 1);
- assert.equal(ids.length, s.kinds.length * 6); assert.equal(new Set(ids).size, s.kinds.length * 6);
- assert.deepEqual(countItems(ids), Object.fromEntries(ITEM_KINDS.map(kind => [kind,s.kinds.includes(kind)?6:0])));
+ assert.equal(ids.length, ITEM_KINDS.length * 6); assert.equal(new Set(ids).size, ITEM_KINDS.length * 6);
+ assert.deepEqual(countItems(ids), Object.fromEntries(ITEM_KINDS.map(kind => [kind,6])));
 };
-test('three kinds have independent inventory and must go through the floor', () => {
+test('five kinds have independent inventory and must go through the floor', () => {
  let s = stage(start(), 1); assert.deepEqual(countItems(s.floor[0]), {...emptyCounts(),shell:2});
  assert.equal(reduce(s,{type:'counter'}),s); assert.equal(stage(s,1,1),s); conserve(s);
 });
@@ -76,7 +76,7 @@ test('full floor prevents splitting and permits merge without losing stock',()=>
 });
 test('invalid actions and slots do not mutate stock',()=>{
  const s=start();for(const slot of [-1,6,1.5,NaN]){assert.equal(stage(s,0,slot),s);assert.equal(basket(s,slot),s);}
- for(const pack of [-1,9,1.5,NaN])assert.equal(stage(s,pack),s);
+ for(const pack of [-1,15,1.5,NaN])assert.equal(stage(s,pack),s);
  assert.equal(stage(initialState,0),initialState);
 });
 test('portrait floor and basket targets remain separate',()=>{
@@ -107,13 +107,13 @@ test('selection is required and locked during orders; restart offers new choices
  assert.equal(reduce(s,{type:'toggle-kind',kind:'shell'}),s);assert.equal(reduce(s,{type:'start'}),s);
  assert.deepEqual(reduce(s,{type:'restart'}),initialState);
 });
-test('all 31 selections have only chosen stock and four solvable changing orders', () => {
+test('all 31 selections keep full stock and four solvable orders using only chosen kinds', () => {
  for(let mask=1;mask<32;mask++) {
   const kinds=ITEM_KINDS.filter((_,i)=>mask & (1<<i));let s=start(kinds);let previous='';
   for(let customer=0;customer<4;customer++) {
    const order=orderFor(s);for(const kind of ITEM_KINDS)assert.equal(order[kind]>0,kinds.includes(kind));
    assert.notEqual(JSON.stringify(order),previous);previous=JSON.stringify(order);
-   for(let pack=0;pack<15;pack++)if(!kinds.includes(ITEM_KINDS[Math.floor(pack/3)]))assert.equal(stage(s,pack),s);
+   for(let pack=0;pack<15;pack++)assert.equal(availablePack(s,pack).length,SHELL_PACKS[pack]);
    conserve(s);s=exact(s);conserve(s);assert.deepEqual(countItems(s.selected),order);
    s=advance(handOver(s));assert.equal(s.coins,(customer+1)*3);assert.deepEqual(s.kinds,kinds);
    s=advance(s);if(customer<3)for(let j=0;j<7;j++)s=advance(s);
@@ -126,4 +126,19 @@ test('new kinds stay separate on the floor and unpack without losing items', () 
  s=stage(s,12,1);assert.equal(reduce(s,{type:'move-floor',from:1,to:0}),s);
  s=basket(basket(s,0),1);s=reduce(s,{type:'unbasket',slot:0});conserve(s);
  assert.deepEqual(s.floor.slice(0,2).map(ids=>itemKind(ids[0])),['fish','seaweed']);
+});
+
+test('an unrequested kind can be taken from stock but never fulfills the order', () => {
+ let s=start(['pearl']);
+ assert.equal(orderFor(s).pearl,2);assert.equal(orderFor(s).shell,0);
+ s=basket(stage(s,1));assert.equal(handOver(s).screen,15);conserve(s);
+ s=reduce(s,{type:'unbasket',slot:0});s=reduce(s,{type:'return-floor',slot:0});
+ assert.equal(availablePack(s,1).length,2);assert.equal(handOver(exact(s)).screen,14);
+});
+test('handover animations finish with a visible pause and delivery still waits for the child', () => {
+ assert.ok(transitionDelay(2)>=ORDER_MOVE_MS+800);
+ assert.ok(transitionDelay(3)>=ORDER_MOVE_MS+600);
+ assert.ok(transitionDelay(6)>=2000);
+ for(const screen of [11,13])assert.ok(transitionDelay(screen)>=BASKET_MOVE_MS+800);
+ assert.equal(transitionDelay(12),null);
 });
