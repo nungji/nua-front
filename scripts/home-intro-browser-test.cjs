@@ -28,7 +28,7 @@ fs.mkdirSync(out, { recursive: true });
       await page.getByRole('button', { name: '다음 게임', exact: true }).click();
       await page.getByRole('button', { name: '다음 게임', exact: true }).click();
       await page.waitForTimeout(750);
-      await page.getByRole('button', { name: '조개 상점', exact: true }).click();
+      await page.getByRole('button', { name: '꼬마 수족관', exact: true }).click();
       await page.getByTestId('shell-item-selection').waitFor();
       await page.getByRole('button', { name: '게임 선택으로 돌아가기', exact: true }).click();
       await page.getByTestId('selector-mascot').waitFor();
