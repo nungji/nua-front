@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const names = {shell:'조개',coral:'산호',pearl:'진주',fish:'물고기',seaweed:'해초'};
+const names = {shell:'조개',pufferfish:'복어',clownfish:'니모',fish:'물고기',seaweed:'해초'};
 async function session(browser, mobile) {
  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1440,height:900},hasTouch:mobile,isMobile:mobile});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
@@ -9,7 +9,7 @@ async function session(browser, mobile) {
  const spot=n=>page.getByTestId((mobile?'shell-floor-':'shell-web-floor-')+n);
  const floor=n=>page.getByRole('group',{name:new RegExp(`^바닥 묶음 ${n+1},`)});
  const basket=()=>page.getByRole('button',{name:/^바구니 .* 꺼내기$/});
- const stock=kind=>page.getByRole('button',{name:new RegExp(`^${kind?names[kind]:'(?:조개|산호|진주|물고기|해초)'} 묶음 .* 바닥에 놓기$`)});
+ const stock=kind=>page.getByRole('button',{name:new RegExp(`^${kind?names[kind]:'(?:조개|복어|니모|물고기|해초)'} 묶음 .* 바닥에 놓기$`)});
  const drag=async(a,b,group=false)=>{
   const r=await (group?a.getByTestId('floor-group-handle'):a).boundingBox(),t=await b.boundingBox();assert(r&&t);const x=r.x+r.width/2,y=r.y+r.height/2,tx=t.x+t.width/2,ty=t.y+t.height/2;
   if(mobile){await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=25;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(tx-x)*i/25,y:y+(ty-y)*i/25}]});await page.waitForTimeout(16);}await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}

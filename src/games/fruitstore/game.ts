@@ -1,14 +1,14 @@
-export const ITEM_KINDS = ['shell', 'coral', 'pearl', 'fish', 'seaweed'] as const;
+export const ITEM_KINDS = ['shell', 'pufferfish', 'clownfish', 'fish', 'seaweed'] as const;
 export type ItemKind = typeof ITEM_KINDS[number];
 export type Counts = Record<ItemKind, number>;
-export const ITEM_NAMES: Record<ItemKind, string> = { shell: '조개', coral: '산호', pearl: '진주', fish: '물고기', seaweed: '해초' };
-export const DEFAULT_KINDS: readonly ItemKind[] = ['shell', 'coral', 'pearl'];
-export const emptyCounts = (): Counts => ({ shell: 0, coral: 0, pearl: 0, fish: 0, seaweed: 0 });
+export const ITEM_NAMES: Record<ItemKind, string> = { shell: '조개', pufferfish: '복어', clownfish: '니모', fish: '물고기', seaweed: '해초' };
+export const DEFAULT_KINDS: readonly ItemKind[] = ['shell', 'pufferfish', 'clownfish'];
+export const emptyCounts = (): Counts => ({ shell: 0, pufferfish: 0, clownfish: 0, fish: 0, seaweed: 0 });
 export const ORDERS: readonly Counts[] = [
-  { shell: 2, coral: 3, pearl: 1, fish: 0, seaweed: 0 }, { shell: 1, coral: 2, pearl: 2, fish: 0, seaweed: 0 },
-  { shell: 3, coral: 1, pearl: 2, fish: 0, seaweed: 0 }, { shell: 2, coral: 2, pearl: 3, fish: 0, seaweed: 0 },
+  { shell: 2, pufferfish: 3, clownfish: 1, fish: 0, seaweed: 0 }, { shell: 1, pufferfish: 2, clownfish: 2, fish: 0, seaweed: 0 },
+  { shell: 3, pufferfish: 1, clownfish: 2, fish: 0, seaweed: 0 }, { shell: 2, pufferfish: 2, clownfish: 3, fish: 0, seaweed: 0 },
 ];
-export const ORDER_SIZES = ORDERS.map(order => order.shell + order.coral + order.pearl);
+export const ORDER_SIZES = ORDERS.map(order => order.shell + order.pufferfish + order.clownfish);
 // Stable item IDs are independent of where a bundle appears on the shelf.
 export const PACK_SIZES = [1, 4, 2, 5, 3, 6] as const;
 export const ITEMS_PER_KIND = PACK_SIZES.reduce<number>((sum, size) => sum + size, 0);
@@ -16,7 +16,7 @@ export const SHELL_PACKS = ITEM_KINDS.flatMap(() => [...PACK_SIZES]);
 export const itemKind = (id: number): ItemKind => ITEM_KINDS[Math.floor(id / ITEMS_PER_KIND)];
 export const countItems = (ids: readonly number[]): Counts => ids.reduce<Counts>((counts, id) => {
   counts[itemKind(id)]++; return counts;
-}, { shell: 0, coral: 0, pearl: 0, fish: 0, seaweed: 0 });
+}, { shell: 0, pufferfish: 0, clownfish: 0, fish: 0, seaweed: 0 });
 export const describeCounts = (counts: Counts) => ITEM_KINDS.filter(kind => counts[kind] > 0).map(kind => `${ITEM_NAMES[kind]} ${counts[kind]}개`).join(', ');
 export const describeItems = (ids: readonly number[]) => describeCounts(countItems(ids));
 export const orderItems = (order: Counts) => ITEM_KINDS.flatMap((kind, i) => Array.from({ length: order[kind] }, (_, n) => i * ITEMS_PER_KIND + n));
@@ -48,7 +48,7 @@ export type State = {
 /** Reward screens still show the order just completed, not the next customer's order. */
 export const orderFor = (state: Pick<State, 'screen' | 'completed'> & Partial<Pick<State, 'kinds'>>): Counts => {
   const customer = Math.min(CUSTOMER_COUNT - 1, Math.max(0, state.completed - (state.screen >= 23 ? 1 : 0)));
-  const amounts = [ORDERS[customer].shell, ORDERS[customer].coral, ORDERS[customer].pearl];
+  const amounts = [ORDERS[customer].shell, ORDERS[customer].pufferfish, ORDERS[customer].clownfish];
   const counts = emptyCounts();
   (state.kinds ?? DEFAULT_KINDS).forEach((kind, row) => { counts[kind] = amounts[row % amounts.length]; });
   return counts;

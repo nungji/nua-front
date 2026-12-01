@@ -59,8 +59,8 @@ test('only same-kind shelf and floor groups merge and rejected drops preserve st
  assert.equal(s.floor[0].length,before+SHELL_PACKS[fish[1]]);conserve(s);
 });
 test('individual dragging splits a six-item bundle and rejects a different kind',()=>{
- let s=start(['coral','pearl']);const six=packsOf(s,'coral').find(p=>SHELL_PACKS[p]===6);
- s=stage(s,six,0);s=stage(s,packsOf(s,'pearl')[0],1);const id=s.floor[0][0];
+ let s=start(['pufferfish','clownfish']);const six=packsOf(s,'pufferfish').find(p=>SHELL_PACKS[p]===6);
+ s=stage(s,six,0);s=stage(s,packsOf(s,'clownfish')[0],1);const id=s.floor[0][0];
  assert.equal(reduce(s,{type:'move-item',from:0,id,to:1}),s);
  s=reduce(s,{type:'move-item',from:0,id,to:2});assert.equal(s.floor[0].length,5);assert.deepEqual(s.floor[2],[id]);
  s=reduce(s,{type:'move-item',from:2,id,to:'basket'});assert.deepEqual(s.selected,[id]);conserve(s);
@@ -78,16 +78,16 @@ test('basket unpacks into same-kind slots and remains intact when space runs out
 });
 test('equal totals with wrong kinds never count as a correct order',()=>{
  for(let completed=0;completed<4;completed++){
-  const order=ORDERS[completed],s=handOver({...start(),completed,selected:orderItems({...order,shell:order.shell+1,coral:order.coral-1})});
+  const order=ORDERS[completed],s=handOver({...start(),completed,selected:orderItems({...order,shell:order.shell+1,pufferfish:order.pufferfish-1})});
   assert.equal(s.screen,15);assert.equal(s.coins,0);
  }
 });
 test('wrong orders retain items and can be corrected without losing stock',()=>{
- let s=take(start(),'shell',3);s=take(s,'coral',2);s=take(s,'pearl',1);s=handOver(s);assert.equal(s.screen,15);
+ let s=take(start(),'shell',3);s=take(s,'pufferfish',2);s=take(s,'clownfish',1);s=handOver(s);assert.equal(s.screen,15);
  s=advance(s);conserve(s);s=reduce(s,{type:'unbasket',slot:0});
  for(let i=0;i<6;i++)s=reduce(s,{type:'return-floor',slot:i});s=exact(s);assert.equal(handOver(s).screen,18);conserve(s);
  let short=handOver(take(start(),'shell',2));assert.equal(short.screen,19);short=advance(short);
- short=take(short,'coral',3);short=take(short,'pearl',1);assert.equal(handOver(short).screen,22);conserve(short);
+ short=take(short,'pufferfish',3);short=take(short,'clownfish',1);assert.equal(handOver(short).screen,22);conserve(short);
 });
 test('all orders distinguish short, exact and excess counts',()=>{
  for(let completed=0;completed<4;completed++)for(const kind of DEFAULT_KINDS)for(const delta of [-1,0,1]){

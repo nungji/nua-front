@@ -24,42 +24,18 @@ export function Shell({ size = 48 }: { size?: number }) {
   </Svg>;
 }
 
+// Only in-game merchandise uses these stickers; home icons and sharks keep their artwork.
+const ITEM_ART: Record<ItemKind, number> = {
+  shell: require('../../assets/shellstore/items/shell.png'),
+  pufferfish: require('../../assets/shellstore/items/pufferfish.png'),
+  clownfish: require('../../assets/shellstore/items/clownfish.png'),
+  fish: require('../../assets/shellstore/items/fish.png'),
+  seaweed: require('../../assets/shellstore/items/seaweed.png'),
+};
+
 /** Distinct silhouettes as well as colors help children recognize each kind. */
 export function SeaItem({ kind, size = 48 }: { kind: ItemKind; size?: number }) {
-  const id = useId();
-  if (kind === 'shell') return <Shell size={size} />;
-  if (kind === 'fish') return <Svg width={size} height={size} viewBox="0 0 64 64">
-    <Defs>
-      <LinearGradient id={`${id}-body`} x1="0%" y1="0%" x2="30%" y2="100%"><Stop stopColor="#FFE995" /><Stop offset=".5" stopColor="#FFC447" /><Stop offset="1" stopColor="#F49A36" /></LinearGradient>
-      <LinearGradient id={`${id}-fin`} x1="0%" y1="0%" x2="100%" y2="100%"><Stop stopColor="#FFD66E" /><Stop offset="1" stopColor="#F49A43" /></LinearGradient>
-    </Defs>
-    <Path d="M20 18Q25 6 36 10L41 23M22 44Q27 55 39 51L40 40" fill={`url(#${id}-fin)`} stroke="white" strokeWidth="4" strokeLinejoin="round" />
-    <Path d="M42 29Q48 23 58 17Q54 32 58 47Q48 43 42 36Z" fill={`url(#${id}-fin)`} stroke="white" strokeWidth="4" strokeLinejoin="round" />
-    <Path d="M46 31L55 23M46 33H54M46 35L55 41M25 18L29 12M30 19L34 13M27 45L31 50M33 44L36 49" stroke="#DA8236" strokeWidth="1.2" strokeLinecap="round" fill="none" />
-    <Path d="M5 31Q11 13 29 17Q41 18 47 32Q40 47 28 48Q11 49 5 34Q4 32 5 31Z" fill={`url(#${id}-body)`} stroke="white" strokeWidth="4" strokeLinejoin="round" />
-    <Path d="M27 19Q21 32 27 45M37 22Q32 33 37 42" stroke="#FFF3CB" strokeWidth="4" fill="none" />
-    <Path d="M16 25Q21 32 16 39" stroke="#D88A3B" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-    <Path d="M28 28Q32 31 28 34M29 36Q33 39 29 42M38 29Q42 32 38 35" stroke="#E69B3F" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-    <Path d="M21 34Q28 31 29 38Q25 40 21 34Z" fill="#FFB44D" stroke="#E9953D" strokeWidth="1" />
-    <Path d="M12 26Q17 20 23 21M14 41Q20 45 25 44" stroke="#FFF8D9" strokeWidth="2.2" fill="none" strokeLinecap="round" opacity=".85" />
-  </Svg>;
-  if (kind === 'seaweed') return <Svg width={size} height={size} viewBox="0 0 64 64"><Path d="M29 57Q6 50 13 37Q22 30 12 17Q8 6 18 7Q35 16 28 33Q23 42 31 46Q39 34 34 23Q27 10 39 6Q52 3 46 23Q42 34 47 39Q51 28 57 33Q62 51 38 57Z" fill="#62D99A" stroke="white" strokeWidth="5" strokeLinejoin="round" /><Path d="M31 53Q24 38 19 20M35 52Q43 38 40 16" fill="none" stroke="#26AF84" strokeWidth="3" strokeLinecap="round" /><Path d="M19 14Q23 20 22 26M39 11Q44 10 41 22M18 39Q16 44 24 49M49 45L54 38M31 48L27 39M37 42L43 35" fill="none" stroke="#B7F9CF" strokeWidth="2" strokeLinecap="round" /><Path d="M23 53Q33 58 43 51" fill="none" stroke="#27AC81" strokeWidth="2" strokeLinecap="round" /></Svg>;
-  if (kind === 'coral') {
-    const branches = 'M29 55V36Q14 37 14 25V17M29 37V10M30 26Q41 26 41 15V9M31 46Q49 45 49 32V23M15 27Q9 27 9 21M49 35Q55 34 55 28M24 56H36';
-    return <Svg width={size} height={size} viewBox="0 0 64 64">
-      <Defs><LinearGradient id={id} x1="0%" y1="0%" x2="70%" y2="100%"><Stop stopColor="#FFD394" /><Stop offset=".4" stopColor="#FFAB63" /><Stop offset="1" stopColor="#ED7744" /></LinearGradient></Defs>
-      <Path d={branches} fill="none" stroke="white" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d={branches} fill="none" stroke={`url(#${id})`} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M27 50V38M26 32V17M17 31Q12 29 12 23M34 24Q39 23 39 16M35 43Q46 41 47 33" fill="none" stroke="#FFE3AE" strokeWidth="1.6" strokeLinecap="round" />
-      <Path d="M31 50V36M33 29Q43 27 44 20M33 48Q45 47 50 41" fill="none" stroke="#DB713F" strokeWidth="1.2" strokeLinecap="round" opacity=".55" />
-      {[[29,10],[14,17],[41,9],[49,23],[9,21],[55,28]].map(([x,y]) => <Ellipse key={`${x}-${y}`} cx={x} cy={y} rx="1.8" ry="1" fill="#D97945" opacity=".65" />)}
-      {[[29,19],[15,23],[23,36],[38,25],[47,36],[31,44],[27,54]].map(([x,y]) => <G key={`${x}-${y}`}><Circle cx={x} cy={y} r=".9" fill="#D77943" opacity=".6" /><Path d={`M${x-1} ${y-1.5}h1.5`} stroke="#FFF0C3" strokeWidth=".8" strokeLinecap="round" /></G>)}
-    </Svg>;
-  }
-  return <Svg width={size} height={size} viewBox="0 0 64 64">
-    <Defs><LinearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%"><Stop stopColor="#FFFFFF" /><Stop offset="1" stopColor="#B8A4EF" /></LinearGradient></Defs>
-    <Circle cx="32" cy="33" r="25" fill={`url(#${id})`} stroke="white" strokeWidth="5" /><Circle cx="32" cy="33" r="22" fill="none" stroke="#B6B9EF" strokeWidth="2" /><Ellipse cx="24" cy="22" rx="9" ry="6" fill="white" /><Path d="M42 41Q38 48 28 47" fill="none" stroke="#E6DEFF" strokeWidth="4" strokeLinecap="round" />
-  </Svg>;
+  return <Image testID="sea-item-image" source={ITEM_ART[kind]} style={{ width: size, height: size }} resizeMode="contain" accessible={false} />;
 }
 
 export function ItemCounts({ counts, size = 28 }: { counts: Counts; size?: number }) {
