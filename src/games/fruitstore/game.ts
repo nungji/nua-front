@@ -5,8 +5,8 @@ export const ITEM_NAMES: Record<ItemKind, string> = { shell: '조개', pufferfis
 export const DEFAULT_KINDS: readonly ItemKind[] = ['shell', 'pufferfish', 'clownfish'];
 export const emptyCounts = (): Counts => ({ shell: 0, pufferfish: 0, clownfish: 0, fish: 0, seaweed: 0 });
 export const ORDERS: readonly Counts[] = [
-  { shell: 2, pufferfish: 3, clownfish: 1, fish: 0, seaweed: 0 }, { shell: 1, pufferfish: 2, clownfish: 2, fish: 0, seaweed: 0 },
-  { shell: 3, pufferfish: 1, clownfish: 2, fish: 0, seaweed: 0 }, { shell: 2, pufferfish: 2, clownfish: 3, fish: 0, seaweed: 0 },
+  { shell: 2, pufferfish: 1, clownfish: 1, fish: 0, seaweed: 0 }, { shell: 3, pufferfish: 2, clownfish: 2, fish: 0, seaweed: 0 },
+  { shell: 4, pufferfish: 3, clownfish: 3, fish: 0, seaweed: 0 }, { shell: 5, pufferfish: 4, clownfish: 4, fish: 0, seaweed: 0 },
 ];
 export const ORDER_SIZES = ORDERS.map(order => order.shell + order.pufferfish + order.clownfish);
 // Stable item IDs are independent of where a bundle appears on the shelf.
@@ -78,12 +78,16 @@ export const initialState: State = { screen: -1, stockSeed: 0, kinds: [], select
 export function stockPacks(state: Pick<State, 'kinds' | 'completed' | 'screen' | 'stockSeed'>): number[] {
   if (!state.kinds.length) return [];
   const customer = Math.min(CUSTOMER_COUNT - 1, Math.max(0, state.completed - (state.screen >= 23 ? 1 : 0)));
+  const order = orderFor(state);
   const packs = Array.from({ length: 6 }, (_, slot) => {
     const kind = state.kinds[slot % state.kinds.length];
     const kindIndex = ITEM_KINDS.indexOf(kind);
     const offset = (customer + kindIndex) % 3;
     const large = [3, 5, 1]; // sizes 5, 6, 4, rotated between kinds and customers
     const sequence = [large[offset], 0, large[(offset + 1) % 3], 2, large[(offset + 2) % 3], 4];
+    // Keep every bundle unique while guaranteeing enough stock even with five kinds.
+    const sufficient = sequence.findIndex(pack => PACK_SIZES[pack] >= order[kind]);
+    [sequence[0], sequence[sufficient]] = [sequence[sufficient], sequence[0]];
     return kindIndex * PACK_SIZES.length + sequence[Math.floor(slot / state.kinds.length)];
   });
   let random = (state.stockSeed ^ Math.imul(customer + 1, 0x9e3779b9)) >>> 0;

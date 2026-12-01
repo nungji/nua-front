@@ -87,7 +87,7 @@ test('wrong orders retain items and can be corrected without losing stock',()=>{
  s=advance(s);conserve(s);s=reduce(s,{type:'unbasket',slot:0});
  for(let i=0;i<6;i++)s=reduce(s,{type:'return-floor',slot:i});s=exact(s);assert.equal(handOver(s).screen,18);conserve(s);
  let short=handOver(take(start(),'shell',2));assert.equal(short.screen,19);short=advance(short);
- short=take(short,'pufferfish',3);short=take(short,'clownfish',1);assert.equal(handOver(short).screen,22);conserve(short);
+ short=take(short,'pufferfish',1);short=take(short,'clownfish',1);assert.equal(handOver(short).screen,22);conserve(short);
 });
 test('all orders distinguish short, exact and excess counts',()=>{
  for(let completed=0;completed<4;completed++)for(const kind of DEFAULT_KINDS)for(const delta of [-1,0,1]){
@@ -135,4 +135,20 @@ test('stock shuffles between visits and customers but stays fixed throughout one
   conserve(stage(s,packs[0]));
  }
  assert(orders.size>50,'visits use many different permutations');
+});
+
+test('every selected kind and total quantity increase for all four customers',()=>{
+ for(let mask=1;mask<32;mask++){
+  const kinds=ITEM_KINDS.filter((_,i)=>mask&(1<<i));let previous=emptyCounts();
+  for(let completed=0;completed<4;completed++){
+   const s={...start(kinds),completed},order=orderFor(s);
+   for(const kind of kinds){
+    assert(order[kind]>previous[kind]);
+    assert(order[kind]<=5);
+    assert(packsOf(s,kind).some(p=>availablePack(s,p).length>=order[kind]));
+   }
+   assert(Object.values(order).reduce((a,b)=>a+b,0)>Object.values(previous).reduce((a,b)=>a+b,0));
+   previous=order;
+  }
+ }
 });
