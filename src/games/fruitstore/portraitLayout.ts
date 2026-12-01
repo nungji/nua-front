@@ -5,10 +5,10 @@ export const PORTRAIT = { width: 390, height: 844 };
 export const PORTRAIT_BASKET = BASKET;
 export const shelfSlots = (packs: readonly number[]) => packs.map((index, slot) => ({
   index,
-  x: 42 + slot % 2 * 170,
-  y: 147 + 40 + (Math.floor(slot / 2) + 1) * 64 - 58 + 1,
-  w: 140,
-  h: 58,
+  x: 36 + slot % 2 * 172,
+  y: 147 + 28 + Math.floor(slot / 2) * 75,
+  w: 146,
+  h: 74,
 }));
 
 export function portraitGeometry(width: number, height: number) {

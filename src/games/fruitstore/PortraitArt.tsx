@@ -102,20 +102,20 @@ export function Coin({ size = 32 }: { size?: number }) {
 
 export function AquariumArt() {
   const id = useId();
-  return <Svg testID="shell-stock-shelf" width={360} height={266} viewBox="0 0 360 266">
+  return <Svg testID="shell-stock-shelf" width={360} height={276} viewBox="0 0 360 276">
     <Defs>
       <LinearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%"><Stop stopColor="#C5FFFF" stopOpacity=".64" /><Stop offset=".5" stopColor="#5EE7F4" stopOpacity=".4" /><Stop offset="1" stopColor="#0E97D5" stopOpacity=".65" /></LinearGradient>
       <LinearGradient id={id + '-sand'} x1="0%" y1="0%" x2="0%" y2="100%"><Stop stopColor="#FFF1BF" /><Stop offset="1" stopColor="#E8C98B" /></LinearGradient>
     </Defs>
-    <Rect x="12" y="8" width="336" height="248" rx="29" fill={`url(#${id})`} stroke="#E5FFFF" strokeWidth="6" />
-    <Path d="M18 35Q55 27 91 35T163 35T235 35T342 35" fill="none" stroke="#D9FFFF" strokeWidth="3" opacity=".8" />
-    <Path d="M19 229Q71 219 120 228T220 229T341 227V230Q341 249 321 249H39Q19 249 19 229Z" fill={`url(#${id}-sand)`} />
-    <Path d="M34 234Q28 220 35 207M35 226Q44 217 39 210M326 235Q337 215 328 199M330 222Q317 216 322 207" fill="none" stroke="#42BBA3" strokeWidth="5" strokeLinecap="round" opacity=".8" />
-    {[[49,237,7],[76,242,5],[113,237,6],[179,243,8],[238,237,5],[288,243,7],[312,235,5]].map(([x,y,r], i) => <Ellipse key={x} cx={x} cy={y} rx={r} ry={r * .55} fill={['#BEB5EB', '#83C9D7', '#F3D495'][i % 3]} />)}
+    <Rect x="12" y="8" width="336" height="258" rx="29" fill={`url(#${id})`} stroke="#E5FFFF" strokeWidth="6" />
+    <Path d="M18 27Q55 23 91 27T163 27T235 27T342 27" fill="none" stroke="#D9FFFF" strokeWidth="3" opacity=".8" />
+    <Path d="M19 253Q71 245 120 252T220 253T341 251V250Q341 264 321 264H39Q19 264 19 253Z" fill={`url(#${id}-sand)`} />
+    <Path d="M34 259Q28 245 35 232M35 251Q44 242 39 235M326 260Q337 240 328 224M330 247Q317 241 322 232" fill="none" stroke="#42BBA3" strokeWidth="5" strokeLinecap="round" opacity=".8" />
+    {[[49,257,7],[76,260,5],[113,257,6],[179,260,8],[238,257,5],[288,260,7],[312,255,5]].map(([x,y,r], i) => <Ellipse key={x} cx={x} cy={y} rx={r} ry={r * .55} fill={['#BEB5EB', '#83C9D7', '#F3D495'][i % 3]} />)}
     <Path d="M28 86V48Q28 23 49 23H118M28 106V125M330 71V150" fill="none" stroke="white" strokeWidth="6" strokeLinecap="round" opacity=".6" />
     <Rect x="12" y="8" width="336" height="15" rx="7" fill="#AFF7F8" stroke="#F0FFFF" strokeWidth="3" />
     <Path d="M31 13H329" stroke="white" strokeWidth="2" strokeLinecap="round" />
-    <Path d="M38 259H322" stroke="#64C5DF" strokeWidth="8" strokeLinecap="round" />
+    <Path d="M38 269H322" stroke="#64C5DF" strokeWidth="8" strokeLinecap="round" />
     {[[27,177,4],[335,110,5],[22,156,2.5],[337,91,2.5]].map(([x,y,r]) => <Circle key={y} cx={x} cy={y} r={r} fill="#D9FFFF22" stroke="#ECFFFF" strokeWidth="1.3" />)}
   </Svg>;
 }
@@ -137,11 +137,23 @@ export function Register() {
 }
 
 export function BasketArt({ count, items, width = 130, height = 94, showCount = true }: { count: number; items?: readonly number[]; width?: number; height?: number; showCount?: boolean }) {
-  return <View style={{ width, height }} pointerEvents="none">
-    <Svg width={width} height={height} viewBox="0 0 130 94" style={StyleSheet.absoluteFill}><Path d="M31 28L39 6H95L103 28" stroke="#009E98" strokeWidth="6" fill="none" /><Path d="M7 31L20 85Q65 100 112 85L125 31Z" fill="#00C8B5" stroke="#75FFF0" strokeWidth="4" /></Svg>
-    <View style={{ position: 'absolute', top: items ? -12 : 2, left: 14 }}><ShellPack count={count} items={items} width={width - 28} height={46} separated={!!items} badge={false} /></View>
-    <Svg width={width} height={height} viewBox="0 0 130 94" style={StyleSheet.absoluteFill}><Path d="M12 46L20 85Q65 100 112 85L120 46Z" fill="#07C8B8" stroke="#73FFEE" strokeWidth="3" /><Rect x="5" y="37" width="120" height="13" rx="6" fill="#61F5DB" stroke="#C8FFEF" strokeWidth="3" />{[26,43,86,103].map(x=><Path key={x} d={`M${x} 58L${x + 1} 73`} stroke="#009D99" strokeWidth="6" strokeLinecap="round" />)}<Ellipse cx="64" cy="70" rx="13" ry="9" fill="#D8FFFF" /><Path d="M75 70L85 63V77Z" fill="#D8FFFF" /></Svg>
-    {showCount && <View style={{ position: 'absolute', left: (width - 44) / 2, top: 34 }}><OutlinedLabel text={String(count)} width={44} height={26} fontSize={22} pill /></View>}
+  const id = useId();
+  return <View testID="shell-water-bag" style={{ width, height }} pointerEvents="none">
+    <Svg width={width} height={height} viewBox="0 0 130 94" style={StyleSheet.absoluteFill}>
+      <Defs><LinearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%"><Stop stopColor="#F1FFFF" stopOpacity=".65" /><Stop offset="1" stopColor="#8EE8F5" stopOpacity=".35" /></LinearGradient></Defs>
+      <Path d="M42 4Q64 13 88 4L81 25Q109 43 116 68Q122 88 103 90H27Q9 88 14 68Q20 43 49 25Z" fill={`url(#${id})`} stroke="#EDFFFF" strokeWidth="3" strokeLinejoin="round" />
+      <Path d="M23 49Q43 45 65 50T108 49L115 69Q120 86 102 87H28Q11 85 17 68Z" fill="#66E1ED" fillOpacity=".6" />
+      <Path d="M23 49Q43 45 65 50T108 49" fill="none" stroke="#CAFFFF" strokeWidth="2" />
+      <Path d="M47 8L55 23M82 8L75 23M65 11V22" stroke="#C1F4FD" strokeWidth="2" strokeLinecap="round" />
+    </Svg>
+    <View style={{ position: 'absolute', top: height * .36, left: width * .2 }}><ShellPack count={count} items={items} width={width * .6} height={height * .43} separated badge={false} /></View>
+    <Svg width={width} height={height} viewBox="0 0 130 94" style={StyleSheet.absoluteFill}>
+      <Path d="M48 25Q65 29 82 25" fill="none" stroke="#F5C748" strokeWidth="5" strokeLinecap="round" />
+      <Path d="M80 25Q97 14 95 27Q91 35 80 25L93 36" fill="none" stroke="#FFE58A" strokeWidth="3" strokeLinecap="round" />
+      <Path d="M37 37Q25 49 22 64M21 72Q20 80 28 82M105 59L109 72" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" opacity=".8" />
+      <Path d="M21 83L34 76M109 83L97 77" stroke="#C9F4FF" strokeWidth="2" strokeLinecap="round" />
+    </Svg>
+    {showCount && <View style={{ position: 'absolute', left: (width - 36) / 2, top: height - 22 }}><OutlinedLabel text={String(count)} width={36} height={22} fontSize={19} pill /></View>}
   </View>;
 }
 

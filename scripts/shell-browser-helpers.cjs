@@ -8,7 +8,7 @@ async function session(browser, mobile) {
  const press=el=>mobile?el.tap():el.click();
  const spot=n=>page.getByTestId((mobile?'shell-floor-':'shell-web-floor-')+n);
  const floor=n=>page.getByRole('group',{name:new RegExp(`^바닥 묶음 ${n+1},`)});
- const basket=()=>page.getByRole('button',{name:/^바구니 .* 꺼내기$/});
+ const basket=()=>page.getByRole('button',{name:/^봉지 .* 꺼내기$/});
  const stock=kind=>page.getByRole('button',{name:new RegExp(`^${kind?names[kind]:'(?:조개|복어|니모|물고기|해초)'} 묶음 .* 바닥에 놓기$`)});
  const drag=async(a,b,group=false)=>{
   const r=await (group?a.getByTestId('floor-group-handle'):a).boundingBox(),t=await b.boundingBox();assert(r&&t);const x=r.x+r.width/2,y=r.y+r.height/2,tx=t.x+t.width/2,ty=t.y+t.height/2;
@@ -31,9 +31,19 @@ async function session(browser, mobile) {
   if(await floor(slot).count())await drag(floor(slot),page.getByTestId('shell-stock-shelf'),true);
  };
  const deliver=async()=>{
-  await press(button('바구니 담기 완료'));await page.getByTestId('fruitstore-screen-12').waitFor();const arrived=Date.now();
-  await button('손님에게 건넬 바구니').waitFor();assert(Date.now()-arrived>=1650);
-  await drag(button('손님에게 건넬 바구니'),page.getByTestId('shell-delivery-target'));
+  // Observe scene commits in the page; protocol polling can notice arrival late under load.
+  await page.evaluate(()=>{
+   window.__shellDeliveryTiming={};
+   window.__shellDeliveryObserver=new MutationObserver(()=>{
+    for(const scene of [12,13])if(document.querySelector(`[data-testid="fruitstore-screen-${scene}"]`)&&!window.__shellDeliveryTiming[scene])window.__shellDeliveryTiming[scene]=performance.now();
+   });
+   window.__shellDeliveryObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-testid']});
+  });
+  await press(button('봉지 담기 완료'));await page.getByTestId('fruitstore-screen-12').waitFor();
+  await button('손님에게 건넬 봉지').waitFor();
+  const elapsed=await page.evaluate(()=>{window.__shellDeliveryObserver.disconnect();return window.__shellDeliveryTiming[13]-window.__shellDeliveryTiming[12];});
+  assert(elapsed>=1650,`counter arrival lasts ${elapsed} ms`);
+  await drag(button('손님에게 건넬 봉지'),page.getByTestId('shell-delivery-target'));
  };
  return {page,errors,button,press,spot,floor,basket,stock,drag,start,take,deliver};
 }

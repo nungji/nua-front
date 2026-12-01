@@ -3,7 +3,8 @@ type Placement = { x: number; y: number; size: number };
 /** Seeded scatter keeps quantities countable and prevents jitter on every render. */
 export function scatterPack(count: number, width: number, height: number, seed: number): Placement[] {
   if (count <= 0) return [];
-  const size = Math.min(38, Math.sqrt(width * height / count) * .65, height - 4, width - 4);
+  const columns = Math.min(count, 3), rows = Math.ceil(count / columns);
+  const size = Math.min(44 * width / 146, (width - 4 * columns) / columns, (height - 4 * rows) / rows);
   let random = seed >>> 0;
   const next = () => {
     random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
@@ -19,7 +20,6 @@ export function scatterPack(count: number, width: number, height: number, seed: 
     if (result.length === count) return result;
   }
   // A bounded fallback is useful for unusually narrow layouts.
-  const columns = Math.min(count, 3), rows = Math.ceil(count / columns);
   const cellW = width / columns, cellH = height / rows;
   const fallbackSize = Math.min(size, cellW - 4, cellH - 4);
   return Array.from({ length: count }, (_, i) => ({

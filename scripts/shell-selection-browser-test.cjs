@@ -21,7 +21,7 @@ const out=path.join(require('node:os').tmpdir(),'nua-shell-selection');fs.mkdirS
   await page.getByRole('button',{name:'주문서 다시 보기',exact:true}).click();await page.getByRole('button',{name:/주문 확인$/}).click();
   assert.deepEqual(await stock().evaluateAll(es=>es.map(e=>({label:e.getAttribute('aria-label'),x:e.getBoundingClientRect().x,y:e.getBoundingClientRect().y}))),slots,'review keeps stock positions');
   await page.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-${kinds.length}-shelf.png`)});
-  for(const [i,kind] of kinds.entries())await take(kind,[2,3,1][i%3]);
+  for(const [i,kind] of kinds.entries())await take(kind,[2,1,1][i%3]);
   await deliver();const handed=Date.now();await page.getByTestId('order-feedback-correct').waitFor();assert(Date.now()-handed>=1400);
   await page.getByTestId('fruitstore-screen-24').waitFor();assert.equal(await page.getByTestId('shellstore-coins').innerText(),'3');assert.deepEqual(errors,[]);
   console.log(`PASS ${mobile?'touch':'mouse'} ${kinds.join(',')}: six chosen-kind bundles, counts 1–6, non-overlap, static background fish and rising bubbles, single-item drag, paced delivery and reward`);await page.close();

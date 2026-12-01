@@ -113,8 +113,8 @@ export function FruitStoreBoard({ state, scale, preview, dispatch, onExit, onOrd
         <View testID="shell-counter-target" pointerEvents="none" style={at(225, 570, 145, 121)}><Character kind="cashier" width={145} height={121} /></View>
         <View pointerEvents="none" style={at(70, 663)}><CounterArt width={310} height={116} /></View>
         <View pointerEvents="none" style={at(303, 616)}><Register /></View>
-        <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', width: PORTRAIT.width, height: PORTRAIT.height, zIndex: 6 }, checkout.basketStyle]}>{count > 0 ? <DraggablePack rect={BASKET} label={`바구니 ${describeItems(state.selected)} 꺼내기`} count={count} scale={scale} onTap={() => {}} onDrag={n => setDragSource(n ? 'basket' : null)} onDrop={(dropX, dropY) => { if (containsPoint(counterTarget, dropX, dropY)) { checkout.start(); return; } const target = floorSlotAt(dropX, dropY); if (target !== null) { dispatch({ type: 'unbasket', slot: target }); setChosenSlot(target); } }}><BasketArt count={count} items={state.selected} /></DraggablePack> : <View testID="empty-shell-basket" style={at(x, y, w, h)}><BasketArt count={0} /></View>}</Animated.View>
-        <Button label="바구니 담기 완료" text="✓" x={203} y={677} w={54} h={54} disabled={count === 0 || checkout.busy} onPress={checkout.start} />
+        <Animated.View pointerEvents="box-none" style={[{ position: 'absolute', width: PORTRAIT.width, height: PORTRAIT.height, zIndex: 6 }, checkout.basketStyle]}>{count > 0 ? <DraggablePack rect={BASKET} label={`봉지 ${describeItems(state.selected)} 꺼내기`} count={count} scale={scale} onTap={() => {}} onDrag={n => setDragSource(n ? 'basket' : null)} onDrop={(dropX, dropY) => { if (containsPoint(counterTarget, dropX, dropY)) { checkout.start(); return; } const target = floorSlotAt(dropX, dropY); if (target !== null) { dispatch({ type: 'unbasket', slot: target }); setChosenSlot(target); } }}><BasketArt count={count} items={state.selected} /></DraggablePack> : <View testID="empty-shell-basket" style={at(x, y, w, h)}><BasketArt count={0} /></View>}</Animated.View>
+        <Button label="봉지 담기 완료" text="✓" x={203} y={677} w={54} h={54} disabled={count === 0 || checkout.busy} onPress={checkout.start} />
         {dragSource === 'floor' && <View pointerEvents="none" style={[at(x, y, w, h), styles.dropTarget]} />}
 
         <View pointerEvents="none" style={[at(FLOOR.x, FLOOR.y, FLOOR.w, FLOOR.h), styles.floorArea, (dragSource === 'shelf' || dragSource === 'basket') && styles.floorActive]} />
@@ -149,7 +149,7 @@ export function FruitStoreBoard({ state, scale, preview, dispatch, onExit, onOrd
         {(scene === 3 || scene === 4) && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#123D7755' }]} />}
         <ShopDialogue scene={scene} wide={false} preview={preview} />
         {scene >= 1 && scene <= 4 && <OrderPresentation scene={scene} wide={false} order={order} preview={preview} review={review} onConfirm={advance} />}
-        {scene === 12 ? <DraggablePack rect={counterBasket} label="손님에게 건넬 바구니" count={count} scale={scale} onTap={() => {}} onDrag={() => {}} onDrop={(x, y) => {
+        {scene === 12 ? <DraggablePack rect={counterBasket} label="손님에게 건넬 봉지" count={count} scale={scale} onTap={() => {}} onDrag={() => {}} onDrop={(x, y) => {
           if (containsPoint(customer, x, y)) dispatch({ type: 'deliver' });
           else if (x < 100 && y < 360) dispatch({ type: 'shelf' });
         }}><BasketArt count={count} items={state.selected} width={120} height={87} /></DraggablePack> : scene >= 11 && scene <= 23 && <MovingBasket key={`basket-${scene}`} x={scene >= 13 ? 230 : 145} y={scene >= 13 ? 459 : 520} fromX={scene === 11 ? -120 : scene === 13 ? 145 : 230} fromY={scene === 11 || scene === 13 ? 520 : 459} preview={preview} duration={BASKET_MOVE_MS}><BasketArt count={count} items={state.selected} width={120} height={87} /></MovingBasket>}
