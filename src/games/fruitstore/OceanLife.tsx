@@ -6,18 +6,6 @@ import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-na
 
 type Motion = { time: SharedValue<number>; width: number; height: number; index: number };
 
-function Fish({ time, width, height, index }: Motion) {
-  const size = Math.min(width, height) * .09;
-  const reverse = index % 2 === 1;
-  const style = useAnimatedStyle(() => {
-    const phase = (time.value * 2 + index * .31) % 1;
-    return { transform: [{ translateX: (reverse ? 1 - phase : phase) * (width + size * 2) - size }, { translateY: Math.sin(phase * Math.PI * 4) * height * .018 }, { scaleX: reverse ? -1 : 1 }] };
-  });
-  return <Animated.View testID={`shop-swimming-fish-${index}`} style={[{ position: 'absolute', top: height * [.18, .38, .72][index], width: size, height: size * .6, opacity: .4 }, style]}>
-    <Svg width="100%" height="100%" viewBox="0 0 100 60"><Path d="M63 28L92 8Q85 30 92 52L63 36M34 17L46 5L58 23M32 42L45 54L58 37" fill={index === 1 ? '#FDE6AB' : '#8AE8F3'} /><Ellipse cx="40" cy="30" rx="32" ry="18" fill={index === 1 ? '#FFEAC0' : '#90EAF5'} /><Path d="M33 15Q40 30 33 45M48 15Q55 30 48 45" stroke="white" strokeWidth="4" opacity=".35" fill="none" /></Svg>
-  </Animated.View>;
-}
-
 function Bubble({ time, width, height, index }: Motion) {
   const size = 7 + index % 4 * 5;
   const style = useAnimatedStyle(() => {
@@ -58,7 +46,6 @@ export function OceanLife({ width, height, preview = false }: { width: number; h
   const props = { time, width, height };
   return <View testID="shop-ocean-life" pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
     {[0, 1].map(index => <Sunray key={`ray-${index}`} {...props} index={index} />)}
-    {[0, 1, 2].map(index => <Fish key={`fish-${index}`} {...props} index={index} />)}
     {Array.from({ length: 12 }, (_, index) => <Bubble key={`bubble-${index}`} {...props} index={index} />)}
   </View>;
 }
