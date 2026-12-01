@@ -120,3 +120,19 @@ test('portrait floor and basket targets remain separate',()=>{
  assert.equal(floorSlotAt(BASKET.x+30,BASKET.y+30),null);assert.equal(floorSlotAt(FLOOR.x-1,FLOOR.y),null);
  assert.equal(floorSlotAt(50,450),0);assert.equal(floorSlotAt(320,530),5);assert.equal(containsPoint(BASKET,130,660),true);
 });
+
+test('stock shuffles between visits and customers but stays fixed throughout one order', () => {
+ const orders = new Set();
+ for (let seed = 1; seed <= 100; seed++) {
+  const started = reduce(choose(['shell']), {type:'start',seed});
+  const s = {...started, screen:7}, packs = stockPacks(s);
+  orders.add(packs.join(','));
+  assert.deepEqual(stockPacks({...s,screen:4}),packs);
+  assert.deepEqual(stockPacks({...s,screen:16}),packs);
+  assert.deepEqual(stockPacks(stage(s,packs[0])),packs);
+  assert.deepEqual(packs.map(p=>SHELL_PACKS[p]).sort((a,b)=>a-b),[1,2,3,4,5,6]);
+  assert.notDeepEqual(stockPacks({...s,completed:1}),packs);
+  conserve(stage(s,packs[0]));
+ }
+ assert(orders.size>50,'visits use many different permutations');
+});

@@ -1,3 +1,4 @@
+import { scatterPack } from './packLayout';
 import { FONT } from '@/theme';
 import { GameText as Text } from '@/components/GameText';
 import { ITEM_KINDS, itemKind, type ItemKind, type Counts } from './game';
@@ -42,8 +43,13 @@ export function ItemCounts({ counts, size = 28 }: { counts: Counts; size?: numbe
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>{ITEM_KINDS.filter(kind => counts[kind] > 0).map(kind => <View key={kind} style={{ alignItems: 'center' }}><SeaItem kind={kind} size={size} /><Text style={{ color: '#143A9F', fontSize: size * .55, fontWeight: '900' }}>×{counts[kind]}</Text></View>)}</View>;
 }
 
-export function ShellPack({ count, items, width = 94, height = 58, badge = false, separated = false }: { count: number; items?: readonly number[]; width?: number; height?: number; badge?: boolean; separated?: boolean }) {
+export function ShellPack({ count, items, width = 94, height = 58, badge = false, separated = false, scatterSeed }: { count: number; items?: readonly number[]; width?: number; height?: number; badge?: boolean; separated?: boolean; scatterSeed?: number }) {
   const n = Math.max(0, count);
+  if (scatterSeed !== undefined && n <= 6) {
+    return <View pointerEvents="none" style={{ width, height }}>{scatterPack(n, width, height, scatterSeed).map(({ x, y, size }, i) =>
+      <View key={items?.[i] ?? i} style={{ position: 'absolute', left: x, top: y }}><SeaItem kind={items ? itemKind(items[i]) : 'shell'} size={size} /></View>
+    )}</View>;
+  }
   if (separated) {
     const columns = Math.min(n, n > 9 ? 5 : 3);
     const rows = Math.ceil(n / Math.max(1, columns));
@@ -94,16 +100,23 @@ export function Coin({ size = 32 }: { size?: number }) {
   return <Svg width={size} height={size} viewBox="0 0 40 40"><Defs><LinearGradient id={id} x1="0%" y1="0%" x2="0%" y2="100%"><Stop stopColor="#FFF074" /><Stop offset="1" stopColor="#FF9900" /></LinearGradient></Defs><Circle cx="20" cy="20" r="18" fill="#FFB600" stroke="#B65B09" strokeWidth="2.5" /><Circle cx="20" cy="20" r="14" fill={`url(#${id})`} stroke="#FFF192" strokeWidth="2" /><Path d="M20 9L24 16L31 17L26 23L27 30L20 27L13 30L14 23L9 17L16 16Z" fill="#FFBE23" stroke="#FFF58B" strokeWidth="1.5" /></Svg>;
 }
 
-export function ShelfArt({ rows = 3 }: { rows?: number }) {
+export function AquariumArt() {
   const id = useId();
   return <Svg testID="shell-stock-shelf" width={360} height={266} viewBox="0 0 360 266">
-    <Defs><LinearGradient id={`${id}a`} x1="0%" y1="0%" x2="0%" y2="100%"><Stop stopColor="#C9A7FF" /><Stop offset="1" stopColor="#427FF7" /></LinearGradient><LinearGradient id={`${id}b`} x1="0%" y1="0%" x2="100%" y2="100%"><Stop stopColor="#00BDF3" /><Stop offset="1" stopColor="#0066D4" /></LinearGradient><LinearGradient id={`${id}c`} x1="0%" y1="0%" x2="0%" y2="100%"><Stop stopColor="#FFF6B1" /><Stop offset="1" stopColor="#FFD46A" /></LinearGradient></Defs>
-    <Path d="M20 65Q20 18 70 26Q105 -3 145 14Q180 -9 216 12Q258 -1 288 28Q339 18 340 65Z" fill={`url(#${id}a)`} stroke="white" strokeWidth="5" />
-    <Rect x="12" y="48" width="336" height="208" rx="30" fill={`url(#${id}b)`} stroke="#81F2FF" strokeWidth="8" />
-    {Array.from({ length: rows }, (_, i) => 40 + (i + 1) * 192 / rows).map(y => <G key={y}><Path d={`M24 ${y}Q25 ${y - 15} 42 ${y - 15}H318Q337 ${y - 15} 338 ${y}V${y + 9}H24Z`} fill={`url(#${id}c)`} /><Rect x="24" y={y + 7} width="314" height="7" rx="3" fill="#6BEAFF" /></G>)}
-    <Path d="M16 249V75Q16 47 33 48M345 249V75Q345 47 328 48" stroke="#A4F6FF" strokeWidth="12" fill="none" strokeLinecap="round" />
-    <Path d="M74 20L79 31L92 30L83 40L88 53L74 47L63 55L65 41L55 33L69 31Z" fill="#FF91D4" stroke="#FFBBE7" strokeWidth="3" />
-    <Circle cx="280" cy="44" r="6" fill="#D9EEFF" opacity=".5" /><Circle cx="295" cy="33" r="4" fill="white" opacity=".6" />
+    <Defs>
+      <LinearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%"><Stop stopColor="#C5FFFF" stopOpacity=".64" /><Stop offset=".5" stopColor="#5EE7F4" stopOpacity=".4" /><Stop offset="1" stopColor="#0E97D5" stopOpacity=".65" /></LinearGradient>
+      <LinearGradient id={id + '-sand'} x1="0%" y1="0%" x2="0%" y2="100%"><Stop stopColor="#FFF1BF" /><Stop offset="1" stopColor="#E8C98B" /></LinearGradient>
+    </Defs>
+    <Rect x="12" y="8" width="336" height="248" rx="29" fill={`url(#${id})`} stroke="#E5FFFF" strokeWidth="6" />
+    <Path d="M18 35Q55 27 91 35T163 35T235 35T342 35" fill="none" stroke="#D9FFFF" strokeWidth="3" opacity=".8" />
+    <Path d="M19 229Q71 219 120 228T220 229T341 227V230Q341 249 321 249H39Q19 249 19 229Z" fill={`url(#${id}-sand)`} />
+    <Path d="M34 234Q28 220 35 207M35 226Q44 217 39 210M326 235Q337 215 328 199M330 222Q317 216 322 207" fill="none" stroke="#42BBA3" strokeWidth="5" strokeLinecap="round" opacity=".8" />
+    {[[49,237,7],[76,242,5],[113,237,6],[179,243,8],[238,237,5],[288,243,7],[312,235,5]].map(([x,y,r], i) => <Ellipse key={x} cx={x} cy={y} rx={r} ry={r * .55} fill={['#BEB5EB', '#83C9D7', '#F3D495'][i % 3]} />)}
+    <Path d="M28 86V48Q28 23 49 23H118M28 106V125M330 71V150" fill="none" stroke="white" strokeWidth="6" strokeLinecap="round" opacity=".6" />
+    <Rect x="12" y="8" width="336" height="15" rx="7" fill="#AFF7F8" stroke="#F0FFFF" strokeWidth="3" />
+    <Path d="M31 13H329" stroke="white" strokeWidth="2" strokeLinecap="round" />
+    <Path d="M38 259H322" stroke="#64C5DF" strokeWidth="8" strokeLinecap="round" />
+    {[[27,177,4],[335,110,5],[22,156,2.5],[337,91,2.5]].map(([x,y,r]) => <Circle key={y} cx={x} cy={y} r={r} fill="#D9FFFF22" stroke="#ECFFFF" strokeWidth="1.3" />)}
   </Svg>;
 }
 

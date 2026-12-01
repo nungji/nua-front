@@ -24,6 +24,6 @@ export function ItemSelection({ state, wide, dispatch, onExit }: { state: State;
         {selected && <GameText style={{ position: 'absolute', right: 6, bottom: 0, fontSize: 32, color: '#009A87' }}>✓</GameText>}
       </Pressable>;
     })}
-    <Button label="고른 물품으로 가게 시작" text="✓" x={width / 2 - 55} y={wide ? 480 : 705} w={110} h={70} yellow disabled={state.kinds.length === 0} onPress={() => dispatch({ type: 'start' })} />
+    <Button label="고른 물품으로 가게 시작" text="✓" x={width / 2 - 55} y={wide ? 480 : 705} w={110} h={70} yellow disabled={state.kinds.length === 0} onPress={() => dispatch({ type: 'start', seed: Math.floor(Math.random() * 4294967296) })} />
   </View>;
 }

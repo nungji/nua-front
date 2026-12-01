@@ -38,6 +38,7 @@ export const REWARD = 3;
 export type Correction = 'excess' | 'short' | null;
 export type State = {
   screen: number;
+  stockSeed: number;
   kinds: ItemKind[];
   selected: number[];
   floor: number[][];
@@ -57,7 +58,7 @@ export const orderSize = (state: Pick<State, 'screen' | 'completed'> & Partial<P
 
 export type Action =
   | { type: 'toggle-kind'; kind: ItemKind }
-  | { type: 'start' }
+  | { type: 'start'; seed?: number }
   | { type: 'advance'; fromScreen: number }
   | { type: 'stage-pack'; pack: number; slot: number }
   | { type: 'move-floor'; from: number; to: number }
@@ -72,12 +73,12 @@ export type Action =
   | { type: 'restart' };
 
 export const emptyFloor = (): number[][] => Array.from({ length: 6 }, () => []);
-export const initialState: State = { screen: -1, kinds: [], selected: [], floor: emptyFloor(), completed: 0, coins: 0, correction: null };
-/** Six spacious slots, chosen kinds only. First bundles have enough for any 1–3 item order. */
-export function stockPacks(state: Pick<State, 'kinds' | 'completed' | 'screen'>): number[] {
+export const initialState: State = { screen: -1, stockSeed: 0, kinds: [], selected: [], floor: emptyFloor(), completed: 0, coins: 0, correction: null };
+/** Random order per visit/customer, stable while dragging or reviewing an order. */
+export function stockPacks(state: Pick<State, 'kinds' | 'completed' | 'screen' | 'stockSeed'>): number[] {
   if (!state.kinds.length) return [];
   const customer = Math.min(CUSTOMER_COUNT - 1, Math.max(0, state.completed - (state.screen >= 23 ? 1 : 0)));
-  return Array.from({ length: 6 }, (_, slot) => {
+  const packs = Array.from({ length: 6 }, (_, slot) => {
     const kind = state.kinds[slot % state.kinds.length];
     const kindIndex = ITEM_KINDS.indexOf(kind);
     const offset = (customer + kindIndex) % 3;
@@ -85,6 +86,13 @@ export function stockPacks(state: Pick<State, 'kinds' | 'completed' | 'screen'>)
     const sequence = [large[offset], 0, large[(offset + 1) % 3], 2, large[(offset + 2) % 3], 4];
     return kindIndex * PACK_SIZES.length + sequence[Math.floor(slot / state.kinds.length)];
   });
+  let random = (state.stockSeed ^ Math.imul(customer + 1, 0x9e3779b9)) >>> 0;
+  for (let i = packs.length - 1; i > 0; i--) {
+    random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
+    const j = Math.floor(random / 4294967296 * (i + 1));
+    [packs[i], packs[j]] = [packs[j], packs[i]];
+  }
+  return packs;
 }
 export const availablePack = (state: State, pack: number) => {
   if (!Number.isInteger(pack) || pack < 0 || pack >= SHELL_PACKS.length || !stockPacks(state).includes(pack)) return [];
@@ -128,7 +136,7 @@ export function gameReducer(state: State, action: Action): State {
     const kinds = state.kinds.includes(action.kind) ? state.kinds.filter(kind => kind !== action.kind) : ITEM_KINDS.filter(kind => state.kinds.includes(kind) || kind === action.kind);
     return { ...state, kinds };
   }
-  if (action.type === 'start') return state.screen === -1 && state.kinds.length > 0 ? { ...state, screen: 0 } : state;
+  if (action.type === 'start') return state.screen === -1 && state.kinds.length > 0 ? { ...state, screen: 0, stockSeed: (action.seed ?? state.stockSeed) >>> 0 } : state;
   if (action.type === 'restart') return { ...initialState, selected: [], floor: emptyFloor() };
   if (action.type === 'stage-pack') {
     if (!isShelf(state.screen)) return state;
