@@ -1,12 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, View } from 'react-native';
 import { GameText } from '@/components/GameText';
-import { GlossyButton, ItemCounts } from './PortraitArt';
-import { describeCounts, type Counts } from './game';
+import { GlossyButton, SeaItem } from './PortraitArt';
+import { describeCounts, ITEM_KINDS, type Counts } from './game';
 
 /** One card, one coordinate system: hand → counter → centered order. */
 export function OrderPresentation({ scene, wide, order, preview, review, onConfirm }: { scene: number; wide: boolean; order: Counts; preview: boolean; review: boolean; onConfirm: () => void }) {
-  const frame = wide ? { x: 290, y: 159, w: 520, h: 300 } : { x: 30, y: 302, w: 330, h: 240 };
+  const kinds = ITEM_KINDS.filter(kind => order[kind] > 0);
+  const columns = wide ? Math.max(1, kinds.length) : Math.min(3, Math.max(1, kinds.length));
+  const rows = Array.from({ length: Math.ceil(kinds.length / columns) }, (_, row) => kinds.slice(row * columns, (row + 1) * columns));
+  const iconSize = wide ? Math.min(130, Math.floor((472 - (columns - 1) * 16) / columns)) : kinds.length > 3 ? 72 : kinds.length === 3 ? 80 : kinds.length === 2 ? 104 : 116;
+  const fontSize = Math.round(iconSize * .5);
+  const frame = wide ? { x: 290, y: 159, w: 520, h: 300 } : kinds.length > 3 ? { x: 30, y: 272, w: 330, h: 300 } : { x: 30, y: 302, w: 330, h: 240 };
   const smallWidth = wide ? 200 : 165;
   const smallScale = smallWidth / frame.w;
   const small = wide ? (scene === 1 ? { x: 790, y: 440 } : { x: 420, y: 405 }) : (scene === 1 ? { x: 210, y: 470 } : { x: 80, y: 445 });
@@ -25,8 +30,12 @@ export function OrderPresentation({ scene, wide, order, preview, review, onConfi
     });
     return () => { disposed = true; x.stopAnimation(); y.stopAnimation(); scale.stopAnimation(); };
   }, [x, y, scale, targetX, targetY, targetScale, preview]);
-  return <Animated.View testID="shell-order-paper" style={{ position: 'absolute', left: frame.x, top: frame.y, width: frame.w, height: frame.h, transform: [{ translateX: x }, { translateY: y }, { scale }], borderRadius: 28, borderWidth: 4, borderColor: 'white', backgroundColor: '#EEFCFF', padding: 20, alignItems: 'center', gap: 16, boxShadow: '0 6px 0 #74CFE2' }}>
-    <View accessible accessibilityLabel={describeCounts(order)}><ItemCounts counts={order} size={48} /></View>
-    {review && <Pressable accessibilityRole="button" accessibilityLabel={`${describeCounts(order)} 주문 확인`} onPress={onConfirm} style={{ position: 'absolute', right: 18, bottom: 12, width: 64, height: 52 }}><GlossyButton width={64} height={52} /><GameText style={{ position: 'absolute', width: 64, textAlign: 'center', fontSize: 33, color: 'white', top: 2 }}>✓</GameText></Pressable>}
+  return <Animated.View testID="shell-order-paper" style={{ position: 'absolute', left: frame.x, top: frame.y, width: frame.w, height: frame.h, transform: [{ translateX: x }, { translateY: y }, { scale }], borderRadius: 28, borderWidth: 4, borderColor: 'white', backgroundColor: '#EEFCFF', padding: 20, alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 0 #74CFE2' }}>
+    <View testID="shell-order-contents" accessible accessibilityLabel={describeCounts(order)} style={{ gap: 10 }}>
+      {rows.map((row, index) => <View key={index} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: wide ? 16 : 10 }}>
+        {row.map(kind => <View key={kind} testID={`order-item-${kind}`} style={{ alignItems: 'center' }}><SeaItem kind={kind} size={iconSize} /><GameText testID={`order-quantity-${kind}`} style={{ fontSize, lineHeight: Math.ceil(fontSize * 1.1), color: '#143A9F' }}>×{order[kind]}</GameText></View>)}
+      </View>)}
+    </View>
+    {review && <Pressable accessibilityRole="button" accessibilityLabel={`${describeCounts(order)} 주문 확인`} onPress={onConfirm} style={{ position: 'absolute', left: (frame.w - 64) / 2, top: frame.h + 12, width: 64, height: 52 }}><GlossyButton width={64} height={52} /><GameText style={{ position: 'absolute', width: 64, textAlign: 'center', fontSize: 33, color: 'white', top: 2 }}>✓</GameText></Pressable>}
   </Animated.View>;
 }
