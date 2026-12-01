@@ -71,12 +71,13 @@ export function ShellPack({ count, items, width = 94, height = 58, badge = false
   if (separated) {
     const columns = Math.min(n, n > 9 ? 5 : 3);
     const rows = Math.ceil(n / Math.max(1, columns));
-    const size = Math.min(38, width / Math.max(1, columns), height / Math.max(1, rows));
+    const gap = 3;
+    const size = Math.min(38, (width - (columns - 1) * gap) / Math.max(1, columns), (height - (rows - 1) * gap) / Math.max(1, rows));
     return <View pointerEvents="none" style={{ width, height }}>
       {Array.from({ length: n }, (_, i) => {
         const row = Math.floor(i / columns);
         const cells = Math.min(columns, n - row * columns);
-        return <View key={i} style={{ position: 'absolute', left: (width - cells * size) / 2 + (i % columns) * size, top: row * size }}><SeaItem kind={items ? itemKind(items[i]) : 'shell'} size={size} /></View>;
+        return <View key={i} style={{ position: 'absolute', left: (width - cells * size - (cells - 1) * gap) / 2 + (i % columns) * (size + gap), top: height - rows * size - (rows - 1) * gap + row * (size + gap) }}><SeaItem kind={items ? itemKind(items[i]) : 'shell'} size={size} /></View>;
       })}
     </View>;
   }

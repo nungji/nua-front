@@ -2,7 +2,7 @@ import { PictureHint } from './PictureHint';
 import { GameText as Text } from '@/components/GameText';
 import { useCheckoutMotion, MovingBasket, CustomerReaction } from './GameMotion';
 import { OrderPresentation } from './OrderPresentation';
-import { ITEM_KINDS, BASKET_MOVE_MS, orderFor, orderItems, describeCounts, describeItems, ITEM_NAMES, itemKind } from './game';
+import { stockPacks, BASKET_MOVE_MS, orderFor, orderItems, describeCounts, describeItems, ITEM_NAMES, itemKind } from './game';
 import { OrderFeedback } from './OrderFeedback';
 import { useMemo, useRef, useState } from 'react';
 import { Animated, Image, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -77,7 +77,7 @@ export function DraggablePack({ rect, label, count, items, scale, onTap, onDrop,
     const row = Math.floor(i / columns);
     const cells = Math.min(columns, items.length - row * columns);
     return <DraggablePack key={id} rect={{ x: (rect.w - cells * size) / 2 + i % columns * size, y: row * size, w: size, h: size }} label={`${ITEM_NAMES[itemKind(id)]} 한 개 꺼내기 ${id}`} count={1} scale={scale} onTap={() => {}} onDrag={n => { setDragging(n > 0); onDrag(n); }} onDrop={(x, y) => onDropItem(id, rect.x + x, rect.y + y)}><SeaItem kind={itemKind(id)} size={size} /></DraggablePack>;
-  })}<View {...responder.panHandlers} style={{ position: 'absolute', left: 0, bottom: 0, width: rect.w, height: 16, alignItems: 'center', justifyContent: 'center' }}><View pointerEvents="none" style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: '#CBA660' }} /></View></View> : <ShellPack count={count} items={items} width={rect.w} height={rect.h} separated={separated} />)}</Animated.View>;
+  })}<View {...responder.panHandlers} {...keyboard} testID="floor-group-handle" accessible accessibilityRole="button" accessibilityLabel="묶음 전체 끌기" style={{ zIndex: 60, position: 'absolute', left: 0, bottom: 0, width: rect.w, height: 16, alignItems: 'center', justifyContent: 'center' }}><View pointerEvents="none" style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: '#CBA660' }} /></View></View> : <ShellPack count={count} items={items} width={rect.w} height={rect.h} separated={separated} />)}</Animated.View>;
 }
 
 export function FruitStoreBoard({ state, scale, preview, dispatch, onExit, onOrder, review = false }: {
@@ -106,7 +106,7 @@ export function FruitStoreBoard({ state, scale, preview, dispatch, onExit, onOrd
       <Header state={state} onExit={onExit} />
       {shelf ? <>
         <Order onPress={onOrder} order={order} />
-        <View pointerEvents="none" style={at(15, 147)}><ShelfArt rows={ITEM_KINDS.length} /></View>
+        <View pointerEvents="none" style={at(15, 147)}><ShelfArt rows={3} /></View>
         <View testID="shell-counter-target" pointerEvents="none" style={at(225, 570, 145, 121)}><Character kind="cashier" width={145} height={121} /></View>
         <View pointerEvents="none" style={at(70, 663)}><CounterArt width={310} height={116} /></View>
         <View pointerEvents="none" style={at(303, 616)}><Register /></View>
@@ -128,7 +128,7 @@ export function FruitStoreBoard({ state, scale, preview, dispatch, onExit, onOrd
           if (target !== null && target !== index) { dispatch({ type: 'move-floor', from: index, to: target }); setChosenSlot(target); }
         }} />)}
         <PictureHint kinds={state.kinds} compact mode={count > 0 ? "checkout" : "combine"} style={at(15, 565, 205, 55)} />
-        {shelfSlots(ITEM_KINDS).map(slot => { const index = slot.index; const remaining = availablePack(state, index).length; return remaining > 0 && <DraggablePack key={`shelf-${index}`} rect={slot} items={availablePack(state, index)} label={`${ITEM_NAMES[itemKind(availablePack(state, index)[0])]} 묶음 ${index + 1}, ${remaining}개 바닥에 놓기`} count={remaining} scale={scale} onDrag={n => setDragSource(n ? 'shelf' : null)} onTap={() => {}} onDrop={(dropX, dropY) => { const target = floorSlotAt(dropX, dropY); if (target !== null) { dispatch({ type: 'stage-pack', pack: index, slot: target }); setChosenSlot(target); } }} />; })}
+        {shelfSlots(stockPacks(state)).map(slot => { const index = slot.index; const remaining = availablePack(state, index).length; return remaining > 0 && <DraggablePack key={`shelf-${index}`} rect={slot} separated items={availablePack(state, index)} label={`${ITEM_NAMES[itemKind(availablePack(state, index)[0])]} 묶음 ${index + 1}, ${remaining}개 바닥에 놓기`} count={remaining} scale={scale} onDrag={n => setDragSource(n ? 'shelf' : null)} onTap={() => {}} onDrop={(dropX, dropY) => { const target = floorSlotAt(dropX, dropY); if (target !== null) { dispatch({ type: 'stage-pack', pack: index, slot: target }); setChosenSlot(target); } }} />; })}
 
       </> : <>
         <View pointerEvents="none" style={at(-18, 220, 130, 15)}><View style={styles.sideShelf} /></View>

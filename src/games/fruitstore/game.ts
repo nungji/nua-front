@@ -9,15 +9,17 @@ export const ORDERS: readonly Counts[] = [
   { shell: 3, coral: 1, pearl: 2, fish: 0, seaweed: 0 }, { shell: 2, coral: 2, pearl: 3, fish: 0, seaweed: 0 },
 ];
 export const ORDER_SIZES = ORDERS.map(order => order.shell + order.coral + order.pearl);
-// Each shelf row contains one kind, with one-, two-, and three-item bundles.
-export const SHELL_PACKS = [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3] as const;
-export const itemKind = (id: number): ItemKind => ITEM_KINDS[Math.floor(id / 6)];
+// Stable item IDs are independent of where a bundle appears on the shelf.
+export const PACK_SIZES = [1, 4, 2, 5, 3, 6] as const;
+export const ITEMS_PER_KIND = PACK_SIZES.reduce<number>((sum, size) => sum + size, 0);
+export const SHELL_PACKS = ITEM_KINDS.flatMap(() => [...PACK_SIZES]);
+export const itemKind = (id: number): ItemKind => ITEM_KINDS[Math.floor(id / ITEMS_PER_KIND)];
 export const countItems = (ids: readonly number[]): Counts => ids.reduce<Counts>((counts, id) => {
   counts[itemKind(id)]++; return counts;
 }, { shell: 0, coral: 0, pearl: 0, fish: 0, seaweed: 0 });
 export const describeCounts = (counts: Counts) => ITEM_KINDS.filter(kind => counts[kind] > 0).map(kind => `${ITEM_NAMES[kind]} ${counts[kind]}개`).join(', ');
 export const describeItems = (ids: readonly number[]) => describeCounts(countItems(ids));
-export const orderItems = (order: Counts) => ITEM_KINDS.flatMap((kind, i) => Array.from({ length: order[kind] }, (_, n) => i * 6 + n));
+export const orderItems = (order: Counts) => ITEM_KINDS.flatMap((kind, i) => Array.from({ length: order[kind] }, (_, n) => i * ITEMS_PER_KIND + n));
 export const orderMatches = (ids: readonly number[], order: Counts) => {
   const counts = countItems(ids); return ITEM_KINDS.every(kind => counts[kind] === order[kind]);
 };
@@ -71,8 +73,21 @@ export type Action =
 
 export const emptyFloor = (): number[][] => Array.from({ length: 6 }, () => []);
 export const initialState: State = { screen: -1, kinds: [], selected: [], floor: emptyFloor(), completed: 0, coins: 0, correction: null };
+/** Six spacious slots, chosen kinds only. First bundles have enough for any 1–3 item order. */
+export function stockPacks(state: Pick<State, 'kinds' | 'completed' | 'screen'>): number[] {
+  if (!state.kinds.length) return [];
+  const customer = Math.min(CUSTOMER_COUNT - 1, Math.max(0, state.completed - (state.screen >= 23 ? 1 : 0)));
+  return Array.from({ length: 6 }, (_, slot) => {
+    const kind = state.kinds[slot % state.kinds.length];
+    const kindIndex = ITEM_KINDS.indexOf(kind);
+    const offset = (customer + kindIndex) % 3;
+    const large = [3, 5, 1]; // sizes 5, 6, 4, rotated between kinds and customers
+    const sequence = [large[offset], 0, large[(offset + 1) % 3], 2, large[(offset + 2) % 3], 4];
+    return kindIndex * PACK_SIZES.length + sequence[Math.floor(slot / state.kinds.length)];
+  });
+}
 export const availablePack = (state: State, pack: number) => {
-  if (!Number.isInteger(pack) || pack < 0 || pack >= SHELL_PACKS.length) return [];
+  if (!Number.isInteger(pack) || pack < 0 || pack >= SHELL_PACKS.length || !stockPacks(state).includes(pack)) return [];
   const occupied = new Set([...state.selected, ...state.floor.flat()]);
   return packShells(pack).filter(id => !occupied.has(id));
 };
