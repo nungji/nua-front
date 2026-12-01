@@ -15,6 +15,7 @@ const out=path.join(require('node:os').tmpdir(),'nua-shell-selection');fs.mkdirS
   }
   assert(new Set(quantities).size>=3);if(kinds.length===1)assert.deepEqual(quantities.sort((a,b)=>a-b),[1,2,3,4,5,6]);
   for(const kind of Object.keys(names))assert.equal(await stock(kind).count()>0,kinds.includes(kind));
+  const fish=page.getByTestId('shop-swimming-fish-0'),before=await fish.boundingBox();await page.waitForTimeout(1000);const after=await fish.boundingBox();assert(Math.abs(before.x-after.x)>10,'background swims');
   await page.screenshot({path:path.join(out,`${mobile?'mobile':'web'}-${kinds.length}-shelf.png`)});
   for(const [i,kind] of kinds.entries())await take(kind,[2,3,1][i%3]);
   await deliver();const handed=Date.now();await page.getByTestId('order-feedback-correct').waitFor();assert(Date.now()-handed>=1400);

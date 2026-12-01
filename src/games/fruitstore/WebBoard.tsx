@@ -1,3 +1,4 @@
+import { OceanLife } from './OceanLife';
 import { stockPacks, BASKET_MOVE_MS } from './game';
 import { PictureHint } from './PictureHint';
 import { GameText as Text } from '@/components/GameText';
@@ -33,6 +34,7 @@ export function WebFruitStoreBoard({ state, scale, preview, dispatch, onExit, on
   const checkout = useCheckoutMotion(scene, preview, WEB_STAGE.width - WEB_BASKET.x, dispatch);
   const drag = (quantity: number) => setDragging(quantity > 0);
   return <Animated.View pointerEvents={checkout.busy ? 'none' : 'auto'} testID={`fruitstore-screen-${scene + 1}`} style={[{ ...WEB_STAGE, overflow: 'hidden' }, checkout.sceneStyle]}>
+    <OceanLife width={WEB_STAGE.width} height={WEB_STAGE.height} preview={preview} />
     <Header state={state} onExit={onExit} />
     {isShelf(scene) ? <>
       <Pressable accessibilityRole="button" accessibilityLabel="주문서 다시 보기" onPress={onOrder} style={[at(905, 85, 170, 65), panel, { flexDirection: 'row', gap: 12 }]}><ItemCounts counts={order} size={state.kinds.length > 3 ? 25 : 30} /></Pressable>

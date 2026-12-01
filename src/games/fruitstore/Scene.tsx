@@ -1,3 +1,4 @@
+import { OceanLife } from './OceanLife';
 import { PictureHint } from './PictureHint';
 import { GameText as Text } from '@/components/GameText';
 import { useCheckoutMotion, MovingBasket, CustomerReaction } from './GameMotion';
@@ -102,6 +103,7 @@ export function FruitStoreBoard({ state, scale, preview, dispatch, onExit, onOrd
   const checkout = useCheckoutMotion(scene, preview, PORTRAIT.width - BASKET.x, dispatch);
   return <Animated.View pointerEvents={checkout.busy ? 'none' : 'auto'} testID={`fruitstore-screen-${scene + 1}`} style={[styles.board, checkout.sceneStyle]}>
     <Image source={ART.ocean} resizeMode="cover" style={styles.background} accessible={false} />
+    <OceanLife width={PORTRAIT.width} height={PORTRAIT.height} preview={preview} />
     <>
       <Header state={state} onExit={onExit} />
       {shelf ? <>
