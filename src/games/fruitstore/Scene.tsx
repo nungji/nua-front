@@ -1,3 +1,4 @@
+import { ShopDialogue } from './ShopDialogue';
 import { OceanLife } from './OceanLife';
 import { PictureHint } from './PictureHint';
 import { GameText as Text } from '@/components/GameText';
@@ -146,6 +147,7 @@ export function FruitStoreBoard({ state, scale, preview, dispatch, onExit, onOrd
         {(correction || success) && <OrderFeedback key={`feedback-${scene}`} items={state.selected} order={order} preview={preview} />}
         {scene === 6 && <View pointerEvents="none" style={at(145, 520)}><BasketArt count={0} width={120} height={87} /></View>}
         {(scene === 3 || scene === 4) && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#123D7755' }]} />}
+        <ShopDialogue scene={scene} wide={false} preview={preview} />
         {scene >= 1 && scene <= 4 && <OrderPresentation scene={scene} wide={false} order={order} preview={preview} review={review} onConfirm={advance} />}
         {scene === 12 ? <DraggablePack rect={counterBasket} label="손님에게 건넬 바구니" count={count} scale={scale} onTap={() => {}} onDrag={() => {}} onDrop={(x, y) => {
           if (containsPoint(customer, x, y)) dispatch({ type: 'deliver' });

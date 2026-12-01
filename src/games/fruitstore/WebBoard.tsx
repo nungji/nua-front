@@ -1,3 +1,4 @@
+import { ShopDialogue } from './ShopDialogue';
 import { OceanLife } from './OceanLife';
 import { stockPacks, BASKET_MOVE_MS } from './game';
 import { PictureHint } from './PictureHint';
@@ -73,6 +74,7 @@ export function WebFruitStoreBoard({ state, scale, preview, dispatch, onExit, on
       {(correction || success) && scene < 23 && <View pointerEvents="none" style={at(500, -40)}><OrderFeedback key={`feedback-${scene}`} items={state.selected} order={order} preview={preview} /></View>}
       {scene === 23 && <View pointerEvents="none" style={[at(370, 385, 180, 55), { flexDirection: 'row', gap: 12 }]}>{[0, 1, 2].map(i => <Coin key={i} size={45} />)}</View>}
       {(scene === 3 || scene === 4 || scene >= 24) && <View pointerEvents="none" style={{ position: 'absolute', ...WEB_STAGE, backgroundColor: '#123D7755' }} />}
+      <ShopDialogue scene={scene} wide={true} preview={preview} />
       {scene >= 1 && scene <= 4 && <OrderPresentation scene={scene} wide order={order} preview={preview} review={review} onConfirm={advance} />}
       {scene >= 24 && <View style={[at(310, 155, 500, 330), panel, { gap: 12, paddingTop: 20, justifyContent: 'flex-start' }]}>
         <Text style={[label, { fontSize: 32 }]}>✓</Text>
