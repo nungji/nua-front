@@ -200,6 +200,7 @@ export function gameReducer(state: State, action: Action): State {
 
 // Leave a visible pause after handover animations before changing the scene.
 export const ORDER_MOVE_MS = 1000;
+export const ORDER_OPEN_MS = 600;
 export const BASKET_MOVE_MS = 1000;
 
 export function transitionDelay(screen: number): number | null {
@@ -209,7 +210,7 @@ export function transitionDelay(screen: number): number | null {
   if ([15, 19].includes(screen)) return 4500;
   if (screen === 4) return 4000;
   if (screen === 23) return 3000;
-  if (screen === 3) return ORDER_MOVE_MS + 600;
+  if (screen === 3) return ORDER_MOVE_MS + ORDER_OPEN_MS + 600;
   if (screen === 5) return 1200;
   if (screen === 6) return 2000;
   if ([11, 13].includes(screen)) return BASKET_MOVE_MS + 800;
