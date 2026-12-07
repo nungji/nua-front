@@ -155,7 +155,24 @@ export const SHAPES = {
   castleFlag: r(20, 12, [0, 6, 0, 0]),
   castleRoofLeft: r(34, 16, [10, 10, 0, 0]),
   castleRoofRight: r(34, 14, [0, 0, 10, 10]),
-  castleKeep: r(40, 40, [0, 8, 0, 0])
+  castleKeep: r(40, 40, [0, 8, 0, 0]),
+
+  boatHull: s(130),
+  boatDeck: r(122, 10, [0, 0, 6, 0]),
+  boatMast: r(10, 92, [0, 0, 4, 0]),
+  boatSail: r(66, 58, [0, 0, 0, 34]),
+  boatFlag: r(24, 14, [0, 8, 0, 0]),
+
+  tvBody: r(148, 100, [10, 4, 0, 8]),
+  tvScreen: r(112, 68, [6, 0, 6, 0]),
+  tvStand: r(64, 14, [8, 0, 0, 4]),
+  tvAntennaLeft: r(8, 42, [0, 4, 0, 0]),
+  tvAntennaRight: r(8, 38, [4, 0, 0, 0]),
+  tvKnob: c(20),
+
+  iceCreamScoop: c(78),
+  iceCreamCone: r(64, 78, [0, 0, 40, 24]),
+  iceCreamCherry: r(22, 20, [10, 0, 0, 8])
 } as const;
 
 export type ShapeId = keyof typeof SHAPES;

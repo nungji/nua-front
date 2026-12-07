@@ -199,6 +199,29 @@ const CASTLE: PartSpec[] = [
   part('gate', 'castleGate', 66, 166)
 ];
 
+const BOAT: PartSpec[] = [
+  part('hull', 'boatHull', 0, 90),
+  part('deck', 'boatDeck', 4, 86),
+  part('mast', 'boatMast', 58, 4),
+  part('sail', 'boatSail', 62, 24),
+  part('flag', 'boatFlag', 62, 4)
+];
+
+const TELEVISION: PartSpec[] = [
+  part('body', 'tvBody', 26, 62),
+  part('screen', 'tvScreen', 44, 78),
+  part('stand', 'tvStand', 68, 156),
+  part('antennaLeft', 'tvAntennaLeft', 66, 26),
+  part('antennaRight', 'tvAntennaRight', 126, 30),
+  part('knob', 'tvKnob', 164, 84)
+];
+
+const ICECREAM: PartSpec[] = [
+  part('scoop', 'iceCreamScoop', 60, 50),
+  part('cone', 'iceCreamCone', 67, 120),
+  part('cherry', 'iceCreamCherry', 88, 40)
+];
+
 export const STAGES: StageConfig[] = [
   { id: 1, name: '책', parts: BOOK, slots: true, connectors: true, rotate: false, flip: false, dependency: false },
   { id: 2, name: '컵', parts: CUP, slots: true, connectors: true, rotate: false, flip: false, dependency: false },
@@ -216,10 +239,13 @@ export const STAGES: StageConfig[] = [
   { id: 14, name: '선풍기', parts: FAN, slots: false, connectors: false, rotate: false, flip: true, dependency: false },
   { id: 15, name: '침대', parts: BED, slots: false, connectors: false, rotate: false, flip: true, dependency: false },
   { id: 16, name: '우주선', parts: ROCKET, slots: false, connectors: false, rotate: false, flip: true, dependency: false },
-  { id: 17, name: '소파', parts: SOFA, slots: false, connectors: false, rotate: true, flip: true, dependency: false },
-  { id: 18, name: '피아노', parts: PIANO, slots: false, connectors: false, rotate: true, flip: true, dependency: false },
-  { id: 19, name: '크레인', parts: CRANE, slots: false, connectors: false, rotate: true, flip: true, dependency: false },
-  { id: 20, name: '성', parts: CASTLE, slots: false, connectors: false, rotate: true, flip: true, dependency: true }
+  { id: 17, name: '보트', parts: BOAT, slots: false, connectors: false, rotate: true, flip: false, dependency: false },
+  { id: 18, name: '텔레비전', parts: TELEVISION, slots: false, connectors: false, rotate: false, flip: true, dependency: false },
+  { id: 19, name: '아이스크림', parts: ICECREAM, slots: false, connectors: false, rotate: true, flip: true, dependency: false },
+  { id: 20, name: '소파', parts: SOFA, slots: false, connectors: false, rotate: true, flip: true, dependency: false },
+  { id: 21, name: '피아노', parts: PIANO, slots: false, connectors: false, rotate: true, flip: true, dependency: false },
+  { id: 22, name: '크레인', parts: CRANE, slots: false, connectors: false, rotate: true, flip: true, dependency: false },
+  { id: 23, name: '성', parts: CASTLE, slots: false, connectors: false, rotate: true, flip: true, dependency: true }
 ];
 
 export function tiltFor(index: number) {
@@ -427,30 +453,51 @@ export function initialPieces(stage: StageConfig) {
   }));
 }
 
-export function stageHint(stage: StageConfig) {
-  const features: string[] = [];
+export type StageFeature = 'rotate' | 'flip' | 'connectors' | 'silhouette' | 'dependency';
 
-  if (stage.connectors) {
-    features.push('연결부');
-  }
-
-  if (!stage.slots) {
-    features.push('실루엣');
-  }
+export function stageFeatures(stage: StageConfig): StageFeature[] {
+  const features: StageFeature[] = [];
 
   if (stage.rotate) {
-    features.push('회전');
+    features.push('rotate');
   }
 
   if (stage.flip) {
-    features.push('뒤집기');
+    features.push('flip');
+  }
+
+  if (stage.connectors) {
+    features.push('connectors');
+  }
+
+  if (!stage.slots) {
+    features.push('silhouette');
   }
 
   if (stage.dependency) {
-    features.push('아래부터');
+    features.push('dependency');
   }
 
-  return features.join(' · ');
+  return features;
+}
+
+const FEATURE_LABELS: Record<StageFeature, string> = {
+  connectors: '연결부',
+  silhouette: '실루엣',
+  rotate: '회전',
+  flip: '뒤집기',
+  dependency: '아래부터'
+};
+
+// Hint string keeps the original display order regardless of stageFeatures order.
+const HINT_ORDER: StageFeature[] = ['connectors', 'silhouette', 'rotate', 'flip', 'dependency'];
+
+export function stageHint(stage: StageConfig) {
+  const features = stageFeatures(stage);
+
+  return HINT_ORDER.filter((feature) => features.includes(feature))
+    .map((feature) => FEATURE_LABELS[feature])
+    .join(' · ');
 }
 
 export function buildPuzzle(stage: StageConfig, size: BoardSize): Puzzle {
