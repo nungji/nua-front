@@ -2,14 +2,32 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Path, Svg } from 'react-native-svg';
+import { Path, Polygon, Svg } from 'react-native-svg';
 
-import { buildPuzzle, STAGES, stageHint } from '@/games/repairman/game/stages';
+import { ClearBadge, FeatureIcon, LockIcon, SeabedBackdrop, StageRock } from '@/games/repairman/art/Sea';
+import { buildPuzzle, STAGES, stageFeatures, stageHint, type StageFeature } from '@/games/repairman/game/stages';
 import { StageConfig } from '@/games/repairman/game/types';
-import { buildGridLines, buildMapNodes, mapContentHeight } from '@/games/repairman/game/worldmap';
+import { buildMapNodes, buildTrail, mapContentHeight, MAP_TUNING, stoneSize } from '@/games/repairman/game/worldmap';
+import { isStageUnlocked, useRepairmanProgress } from '@/store/useRepairmanProgress';
 
 const PREVIEW_BOARD = { width: 400, height: 288 };
-const STONE_SIZE = 66;
+const SHEET_HEIGHT = 312;
+
+const TINT = {
+  sand: '#CBD3C6',
+  rotate: '#8CBDEA',
+  flip: '#F3A08F',
+  both: '#B49BE4',
+  locked: '#71767E'
+};
+
+const INK = {
+  sand: '#2F3A32',
+  rotate: '#123A5C',
+  flip: '#5E1F14',
+  both: '#2E1A57',
+  locked: '#E7EAEF'
+};
 
 type Preview = {
   path: string;
@@ -20,6 +38,11 @@ type StageMapProps = {
   accent: string;
   onStart: (stageId: number) => void;
   onExit: () => void;
+};
+
+type RockSkin = {
+  tint: string;
+  ink: string;
 };
 
 function buildPreview(stage: StageConfig): Preview {
@@ -36,14 +59,59 @@ function buildPreview(stage: StageConfig): Preview {
   };
 }
 
+function rockSkin(stage: StageConfig, locked: boolean): RockSkin {
+  if (locked) {
+    return { tint: TINT.locked, ink: INK.locked };
+  }
+
+  const features = stageFeatures(stage);
+  const rotate = features.includes('rotate');
+  const flip = features.includes('flip');
+
+  if (rotate && flip) {
+    return { tint: TINT.both, ink: INK.both };
+  }
+
+  if (rotate) {
+    return { tint: TINT.rotate, ink: INK.rotate };
+  }
+
+  if (flip) {
+    return { tint: TINT.flip, ink: INK.flip };
+  }
+
+  return { tint: TINT.sand, ink: INK.sand };
+}
+
+function Pebbles() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 4 }}>
+      {[0, 1, 2].map((index) => (
+        <View
+          key={index}
+          style={{
+            width: 7,
+            height: 7,
+            marginLeft: index === 0 ? 0 : -2,
+            marginTop: index === 1 ? -4 : 0,
+            borderRadius: 4,
+            backgroundColor: '#A98F63'
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
 export function StageMap({ accent, onStart, onExit }: StageMapProps) {
   const { width } = useWindowDimensions();
   const scrollRef = useRef<ScrollView>(null);
+  const cleared = useRepairmanProgress((state) => state.cleared);
   const [selected, setSelected] = useState<number | null>(null);
 
-  const contentHeight = mapContentHeight(STAGES.length);
-  const nodes = useMemo(() => buildMapNodes(STAGES.length, width), [width]);
-  const grid = useMemo(() => buildGridLines(width, contentHeight), [width, contentHeight]);
+  const contentHeight = mapContentHeight(STAGES.length, MAP_TUNING);
+  const nodes = useMemo(() => buildMapNodes(STAGES.length, width, MAP_TUNING), [width]);
+  const trail = useMemo(() => buildTrail(nodes), [nodes]);
   const previews = useMemo(() => {
     const map: Record<number, Preview> = {};
 
@@ -55,160 +123,202 @@ export function StageMap({ accent, onStart, onExit }: StageMapProps) {
   }, []);
 
   const stage = selected === null ? null : STAGES.find((item) => item.id === selected) ?? null;
-  const path = nodes.map((node) => `${node.x},${node.y}`).join(' L ');
+  const sheetStage = stage && isStageUnlocked(stage.id, cleared) ? stage : null;
 
   useEffect(() => {
     scrollRef.current?.scrollToEnd({ animated: false });
   }, [contentHeight]);
 
+  useEffect(() => {
+    if (selected !== null && !isStageUnlocked(selected, cleared)) {
+      setSelected(null);
+    }
+  }, [cleared, selected]);
+
   return (
-    <SafeAreaView className="flex-1 bg-[#EAF2FB]" edges={['top']}>
-      <View className="flex-row items-center justify-between px-6 pb-2 pt-3">
-        <Pressable onPress={onExit} hitSlop={16}>
-          <Text className="text-base text-slate-400">나가기</Text>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FBEFD3' }} edges={['top']}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingTop: 10, paddingBottom: 4 }}>
+        <Pressable onPress={onExit} hitSlop={20} accessibilityRole="button" accessibilityLabel="나가기" style={{ paddingVertical: 8, paddingRight: 12 }}>
+          <Text style={{ fontSize: 17, color: '#8B7350' }}>나가기</Text>
         </Pressable>
-        <Text className="text-3xl font-bold text-slate-900">수리공</Text>
-        <View style={{ width: 44 }} />
+        <Text style={{ fontSize: 30, fontWeight: '800', color: '#3E2F1A' }}>수리공</Text>
+        <View style={{ width: 56 }} />
       </View>
-      <Text className="px-6 pb-3 text-base text-slate-500">고칠 물건을 골라 주세요</Text>
+      <Text style={{ paddingHorizontal: 24, paddingBottom: 10, fontSize: 17, color: '#7C6541' }}>
+        고칠 물건을 골라 주세요
+      </Text>
 
       <ScrollView
         ref={scrollRef}
-        className="flex-1"
+        style={{ flex: 1 }}
         contentContainerStyle={{ height: contentHeight }}
         showsVerticalScrollIndicator={false}
       >
-        {/* 배경 아트 자리 — 나중에 이 자리에 벡터 배경 이미지를 깔고, 격자/경로/스톤을 그 위 레이어로 둡니다. */}
-        <Svg width={width} height={contentHeight} style={{ position: 'absolute' }}>
-          {grid.map((line, index) => (
-            <Path
-              key={`grid-${index}`}
-              d={`M${line.from.x},${line.from.y} L${line.to.x},${line.to.y}`}
-              stroke="#CBD8E8"
-              strokeWidth={1}
-            />
-          ))}
-        </Svg>
+        <View style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+          <SeabedBackdrop width={width} height={contentHeight} />
+        </View>
 
-        <Svg width={width} height={contentHeight} style={{ position: 'absolute' }}>
+        <Svg width={width} height={contentHeight} style={{ position: 'absolute' }} pointerEvents="none">
           <Path
-            d={`M ${path}`}
-            stroke="#E8A87C"
-            strokeWidth={7}
-            strokeDasharray="2 13"
+            d={trail}
+            stroke="#C7AE81"
+            strokeWidth={5}
+            strokeDasharray="1 18"
             strokeLinecap="round"
+            strokeOpacity={0.55}
             fill="none"
           />
         </Svg>
 
         {nodes.map((node) => {
           const stageItem = STAGES[node.id - 1];
+          const locked = !isStageUnlocked(node.id, cleared);
+          const isCleared = cleared.includes(node.id);
           const active = node.id === selected;
-          const size = STONE_SIZE * node.scale;
+          const size = stoneSize(node, MAP_TUNING);
+          const skin = rockSkin(stageItem, locked);
+          const features = stageFeatures(stageItem);
+          const hasDependency = features.includes('dependency');
 
           return (
             <Pressable
               key={node.id}
               onPress={() => setSelected(node.id)}
+              disabled={locked}
+              accessibilityRole="button"
+              accessibilityLabel={`${node.id}번 스테이지 ${stageItem.name}${locked ? ' 잠김' : ''}`}
+              accessibilityState={{ disabled: locked, selected: active }}
               style={{
                 position: 'absolute',
-                left: node.x - size / 2,
+                left: node.x - (size + 60) / 2,
                 top: node.y - size / 2,
-                width: size,
-                height: size,
-                alignItems: 'center',
-                justifyContent: 'center'
+                width: size + 60,
+                height: size + 48,
+                alignItems: 'center'
               }}
             >
-              <View
-                style={{
-                  position: 'absolute',
-                  top: size * 0.72,
-                  width: size * 0.86,
-                  height: size * 0.3,
-                  borderRadius: size,
-                  backgroundColor: '#C3CEDA'
-                }}
-              />
-              <View
-                style={{
-                  width: size,
-                  height: size,
-                  borderRadius: size,
-                  backgroundColor: active ? accent : '#FFFFFF',
-                  borderWidth: active ? 3 : 2,
-                  borderColor: active ? '#FFFFFF' : '#F0A36B',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
+              <View style={{ width: size, height: size }}>
+                <StageRock size={size} tint={skin.tint} locked={locked} selected={active} cleared={isCleared} />
+
+                {locked ? (
+                  <View style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+                    <LockIcon size={Math.round(size * 0.4)} color={skin.ink} />
+                  </View>
+                ) : (
+                  <View style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: Math.round(size * 0.36), fontWeight: '800', color: skin.ink }}>{node.id}</Text>
+                  </View>
+                )}
+
+                {isCleared ? (
+                  <View style={{ position: 'absolute', left: size - 30, top: -4 }}>
+                    <ClearBadge size={26} />
+                  </View>
+                ) : null}
+              </View>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2, maxWidth: size + 60 }}>
+                {hasDependency ? <Pebbles /> : null}
                 <Text
-                  className={active ? 'font-bold text-white' : 'font-bold text-slate-700'}
-                  style={{ fontSize: size * 0.38 }}
+                  numberOfLines={1}
+                  style={{ fontSize: 15, fontWeight: '700', color: locked ? '#8C8A86' : '#5B4730' }}
                 >
-                  {node.id}
+                  {stageItem.name}
                 </Text>
               </View>
-              <Text
-                className="absolute text-[11px] font-medium text-slate-500"
-                style={{ top: size + 2 }}
-                numberOfLines={1}
-              >
-                {stageItem.name}
-              </Text>
             </Pressable>
           );
         })}
       </ScrollView>
 
-      {stage ? (
+      {sheetStage ? (
         <Animated.View
-          key={stage.id}
+          key={sheetStage.id}
           entering={SlideInDown.duration(220)}
           exiting={SlideOutDown.duration(160)}
-          className="absolute bottom-0 left-0 right-0 rounded-t-3xl border-t border-slate-200 bg-white px-6 pb-10 pt-5"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            minHeight: SHEET_HEIGHT,
+            borderTopLeftRadius: 30,
+            borderTopRightRadius: 30,
+            backgroundColor: '#FFFCF2',
+            paddingHorizontal: 20,
+            paddingTop: 16,
+            paddingBottom: 24,
+            shadowColor: '#6D5227',
+            shadowOpacity: 0.18,
+            shadowRadius: 20,
+            shadowOffset: { width: 0, height: -6 },
+            elevation: 14
+          }}
         >
-          <View className="flex-row items-center" style={{ gap: 18 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <View
-              className="items-center justify-center rounded-3xl bg-slate-50"
-              style={{ width: 132, height: 152 }}
+              style={{ width: 148, height: 168, borderRadius: 26, backgroundColor: '#F6EEDC', alignItems: 'center', justifyContent: 'center' }}
             >
-              <Svg width={116} height={136} viewBox={previews[stage.id].viewBox}>
-                <Path d={previews[stage.id].path} fill="#E2E8F0" stroke="#94A3B8" strokeWidth={2} />
+              <Svg width={132} height={152} viewBox={previews[sheetStage.id].viewBox}>
+                <Path d={previews[sheetStage.id].path} fill="#E6D9BF" stroke="#A08A63" strokeWidth={2} />
               </Svg>
             </View>
 
-            <View className="flex-1">
-              <Text className="text-2xl font-bold text-gray-900">
-                {stage.id}. {stage.name}
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 24, fontWeight: '800', color: '#3E2F1A' }} numberOfLines={2}>
+                {sheetStage.id}. {sheetStage.name}
               </Text>
-              <Text className="mt-2 text-base text-gray-500">{stageHint(stage)}</Text>
 
-              <View className="mt-4 flex-row items-center" style={{ gap: 3 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
+                {stageFeatures(sheetStage).map((feature: StageFeature) => (
+                  <FeatureIcon key={feature} feature={feature} size={34} color="#6C5636" />
+                ))}
+              </View>
+
+              <Text style={{ marginTop: 10, fontSize: 15, color: '#8A7551' }} numberOfLines={2}>
+                {stageHint(sheetStage)}
+              </Text>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 12 }}>
                 {STAGES.map((item) => (
                   <View
                     key={item.id}
-                    className={
-                      item.id <= stage.id
-                        ? 'h-2 flex-1 rounded-full bg-orange-400'
-                        : 'h-2 flex-1 rounded-full bg-slate-200'
-                    }
+                    style={{
+                      flex: 1,
+                      height: 10,
+                      borderRadius: 5,
+                      backgroundColor: cleared.includes(item.id) ? '#F2A03D' : '#E1D4B7'
+                    }}
                   />
                 ))}
               </View>
-              <Text className="mt-2 text-sm text-gray-400">
-                난이도 {stage.id} / {STAGES.length}
+
+              <Text style={{ marginTop: 8, fontSize: 15, color: '#9A8562' }}>
+                난이도 {sheetStage.id} / {STAGES.length}
               </Text>
             </View>
-
-            <Pressable
-              onPress={() => onStart(stage.id)}
-              className="items-center justify-center rounded-full"
-              style={{ width: 76, height: 76, backgroundColor: accent }}
-            >
-              <Text className="text-2xl font-bold text-white">▶</Text>
-            </Pressable>
           </View>
+
+          <Pressable
+            onPress={() => onStart(sheetStage.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`${sheetStage.id}번 스테이지 시작`}
+            style={{
+              marginTop: 18,
+              height: 84,
+              borderRadius: 26,
+              backgroundColor: accent,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 10
+            }}
+          >
+            <Svg width={26} height={26} viewBox="0 0 26 26">
+              <Polygon points="7,4 22,13 7,22" fill="#FFFFFF" />
+            </Svg>
+            <Text style={{ fontSize: 27, fontWeight: '800', color: '#FFFFFF' }}>시작</Text>
+          </Pressable>
         </Animated.View>
       ) : null}
     </SafeAreaView>

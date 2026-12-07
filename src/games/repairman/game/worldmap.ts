@@ -1,31 +1,25 @@
-export const MAP = {
-  elevation: (60 * Math.PI) / 180,
-  stepY: 92,
-  sway: 76,
-  swayFrequency: 0.5,
-  topPadding: 140,
-  bottomPadding: 330,
-  gridSpacing: 92,
-  gridHalfWidth: 420
+export type MapTuning = {
+  stone: number;
+  stepY: number;
+  sway: number;
+  swayFrequency: number;
+  topPadding: number;
+  bottomPadding: number;
 };
 
-const SQUASH = Math.cos(MAP.elevation);
-const TILT = Math.atan(Math.tan((20 * Math.PI) / 180) / SQUASH);
+export const MAP_TUNING: MapTuning = {
+  stone: 100,
+  stepY: 128,
+  sway: 68,
+  swayFrequency: 1.15,
+  topPadding: 160,
+  bottomPadding: 380
+};
 
 export type MapPoint = {
   x: number;
   y: number;
 };
-
-export function projectPoint(u: number, v: number): MapPoint {
-  const cos = Math.cos(TILT);
-  const sin = Math.sin(TILT);
-
-  return {
-    x: u * cos - v * sin,
-    y: -(u * sin + v * cos) * SQUASH
-  };
-}
 
 export type MapNode = {
   id: number;
@@ -34,55 +28,39 @@ export type MapNode = {
   scale: number;
 };
 
-export function mapContentHeight(count: number) {
-  return MAP.topPadding + MAP.bottomPadding + Math.max(0, count - 1) * MAP.stepY;
+export function mapContentHeight(count: number, tuning: MapTuning = MAP_TUNING) {
+  return tuning.topPadding + tuning.bottomPadding + Math.max(0, count - 1) * tuning.stepY;
 }
 
-export function buildMapNodes(count: number, width: number): MapNode[] {
-  const height = mapContentHeight(count);
+export function stoneSize(node: MapNode, tuning: MapTuning = MAP_TUNING) {
+  return Math.round(tuning.stone * node.scale);
+}
+
+export function buildMapNodes(count: number, width: number, tuning: MapTuning = MAP_TUNING): MapNode[] {
+  const height = mapContentHeight(count, tuning);
+  const edge = tuning.stone / 2 + 12;
   const nodes: MapNode[] = [];
 
   for (let index = 0; index < count; index += 1) {
-    const depth = count === 1 ? 0 : index / (count - 1);
+    const depth = count <= 1 ? 0 : index / (count - 1);
+    const offset = Math.sin(index * tuning.swayFrequency) * tuning.sway;
+    const x = Math.max(edge, Math.min(width - edge, width / 2 + offset));
 
     nodes.push({
       id: index + 1,
-      x: width / 2 + Math.sin(index * MAP.swayFrequency) * MAP.sway,
-      y: height - MAP.bottomPadding - index * MAP.stepY,
-      scale: 1 - depth * 0.16
+      x,
+      y: height - tuning.bottomPadding - index * tuning.stepY,
+      scale: 1 - depth * 0.14
     });
   }
 
   return nodes;
 }
 
-export function buildGridLines(width: number, height: number) {
-  const centerX = width / 2;
-  const centerY = height / 2;
-  const reach = (width + height) * 1.4;
-  const lines: { from: MapPoint; to: MapPoint }[] = [];
+export function buildTrail(nodes: MapNode[]) {
+  if (nodes.length === 0) {
+    return '';
+  }
 
-  const family = (direction: MapPoint) => {
-    const length = Math.hypot(direction.x, direction.y);
-    const unitX = direction.x / length;
-    const unitY = direction.y / length;
-    const normalX = -unitY;
-    const normalY = unitX;
-    const span = Math.abs(normalX) * width + Math.abs(normalY) * height + MAP.gridSpacing * 2;
-
-    for (let offset = -span; offset <= span; offset += MAP.gridSpacing) {
-      const baseX = centerX + normalX * offset;
-      const baseY = centerY + normalY * offset;
-
-      lines.push({
-        from: { x: baseX - unitX * reach, y: baseY - unitY * reach },
-        to: { x: baseX + unitX * reach, y: baseY + unitY * reach }
-      });
-    }
-  };
-
-  family(projectPoint(1, 1));
-  family(projectPoint(1, -1));
-
-  return lines;
+  return nodes.map((node, index) => `${index === 0 ? 'M' : 'L'}${Math.round(node.x)},${Math.round(node.y)}`).join(' ');
 }
