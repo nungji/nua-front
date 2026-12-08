@@ -14,7 +14,8 @@ import { DESIGN_FRAME, stageScale } from '@/stage';
 import { isStageUnlocked, useRepairmanProgress } from '@/store/useRepairmanProgress';
 import { COLORS, FONT, SHADOW, withAlpha } from '@/theme';
 
-import { ClearBadge, FeatureIcon, LockIcon, SeabedBackdrop, StageRock } from './SeabedDecor';
+import { ClearBadge, FeatureIcon, LockIcon, SeabedBackdrop } from './SeabedDecor';
+import { PearlMarker } from './OceanDecor';
 
 const PREVIEW_BOARD = { width: 400, height: 288 };
 
@@ -26,11 +27,11 @@ type Feature = ReturnType<typeof stageFeatures>[number];
 
 /** Rock colours per mechanic. Locked rocks ignore the tint and go grey. */
 const TINTS = {
-  plain: { fill: '#F8E0AE', ink: '#5A431E' },
-  rotate: { fill: '#9FE6F2', ink: '#14525F' },
-  flip: { fill: '#FFB1A4', ink: '#6E2A22' },
-  both: { fill: '#CBA6E8', ink: '#42265F' },
-  locked: { fill: '#C6CDD4', ink: '#5D6A76' }
+  plain: { fill: '#E9C481', stripe: '#B0854A', core: '#FFF4DC', ink: '#4A3418' },
+  rotate: { fill: '#9FE6F2', stripe: '#4FA9BE', core: '#E8FBFF', ink: '#14525F' },
+  flip: { fill: '#FFB1A4', stripe: '#D46C58', core: '#FFEDE8', ink: '#6E2A22' },
+  both: { fill: '#CBA6E8', stripe: '#8D6BB4', core: '#F3E9FF', ink: '#42265F' },
+  locked: { fill: '#C6CDD4', stripe: '#8D97A1', core: '#EDF0F3', ink: '#3F4A55' }
 } as const;
 
 type TintKey = keyof typeof TINTS;
@@ -197,7 +198,11 @@ export function StageMap({ accent, onStart, onExit }: StageMapProps) {
                   }}
                 >
                   <View style={[styles.rockSlot, { width: stone, height: stone }]}>
-                    <StageRock size={stone} tint={tint.fill} locked={locked} selected={active} cleared={won} />
+                    <PearlMarker
+                      size={stone}
+                      active={active}
+                      tint={{ shell: tint.fill, stripe: tint.stripe, core: tint.core }}
+                    />
                   </View>
 
                   {/* 절대 배치해야 바위 위에 그려진다(정적 자식은 absolute 바위 아래로 깔린다). */}
@@ -217,6 +222,22 @@ export function StageMap({ accent, onStart, onExit }: StageMapProps) {
                       </Text>
                     )}
                   </View>
+
+                  {active ? (
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        width: stone,
+                        height: stone,
+                        borderRadius: stone / 2,
+                        borderWidth: 4,
+                        borderColor: COLORS.white
+                      }}
+                    />
+                  ) : null}
 
                   {won ? (
                     <View style={{ position: 'absolute', top: 0, right: Math.round(stone * 0.02) }}>

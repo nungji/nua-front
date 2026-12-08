@@ -66,32 +66,42 @@ const ROCK_SHADE = COLORS.shadow;
 const LOCKED_TINT = mix(COLORS.shadow, COLORS.white, 0.56);
 const LOCK_INK = mix(COLORS.shadow, COLORS.white, 0.4);
 const CLEAR_FILL = mix(COLORS.ocean, COLORS.mint, 0.3);
+/** Vertical period of the caustic rows; the flow animation moves exactly one period. */
+const CAUSTIC_PERIOD = 132;
 
 /** Top-down seabed: warm sand, ripples, breathing caustics and a slowly swaying water sheet. */
 export function SeabedBackdrop({ width, height }: { width: number; height: number }): JSX.Element {
   const sway = useSharedValue(0);
   const breathe = useSharedValue(0);
+  const flow = useSharedValue(0);
 
   useEffect(() => {
-    sway.value = withRepeat(withTiming(1, { duration: 11000, easing: Easing.inOut(Easing.sin) }), -1, true);
-    breathe.value = withRepeat(withTiming(1, { duration: 6200, easing: Easing.inOut(Easing.sin) }), -1, true);
-  }, [breathe, sway]);
+    sway.value = withRepeat(withTiming(1, { duration: 9000, easing: Easing.inOut(Easing.sin) }), -1, true);
+    breathe.value = withRepeat(withTiming(1, { duration: 5200, easing: Easing.inOut(Easing.sin) }), -1, true);
+    // linear and exactly one period, so the caustic rows loop without a visible seam
+    flow.value = withRepeat(withTiming(1, { duration: 6400, easing: Easing.linear }), -1, false);
+  }, [breathe, flow, sway]);
 
   const waterStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: sway.value * 16 - 8 }, { translateY: sway.value * 10 - 5 }]
+    transform: [{ translateX: sway.value * 22 - 11 }]
   }));
 
   const causticStyle = useAnimatedStyle(() => ({
-    opacity: 0.22 + breathe.value * 0.26,
-    transform: [{ translateX: 10 - sway.value * 20 }]
+    opacity: 0.3 + breathe.value * 0.38,
+    transform: [{ translateY: -flow.value * CAUSTIC_PERIOD }]
+  }));
+
+  const deepCausticStyle = useAnimatedStyle(() => ({
+    opacity: 0.16 + breathe.value * 0.2,
+    transform: [{ translateY: -flow.value * CAUSTIC_PERIOD * 1.5 }, { translateX: sway.value * 12 - 6 }]
   }));
 
   // caps stay above what a 2 400-3 000 px tall map needs, so the sand never ends in a blank strip
   const ripples = count(height, 62, 80);
   const patches = count(height, 240, 24);
-  const caustics = count(height, 110, 44);
   const edgeRows = count(height, 230, 18);
-  const swells = count(height, 190, 18);
+  const swells = count(height, 210, 18);
+  const caustics = Math.max(1, Math.ceil((height + CAUSTIC_PERIOD * 2) / CAUSTIC_PERIOD));
 
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height }}>
@@ -185,33 +195,59 @@ export function SeabedBackdrop({ width, height }: { width: number; height: numbe
         })}
       </Svg>
 
-      {/* drifting water sheet */}
+      {/* water sheet and broad swells drifting sideways */}
       <Animated.View style={[{ position: 'absolute', left: -24, top: -24 }, waterStyle]}>
         <Svg width={width + 48} height={height + 48}>
-          <Rect x={0} y={0} width={width + 48} height={height + 48} fill={WATER_TINT} opacity={0.1} />
+          <Rect x={0} y={0} width={width + 48} height={height + 48} fill={WATER_TINT} opacity={0.14} />
           {Array.from({ length: swells }, (_, index) => (
             <Path
               key={`swell-${index}`}
-              d={`M0 ${index * 190 + 70} q 90 -26 180 0 q 90 26 180 0 q 90 -26 180 0`}
+              d={`M-20 ${index * 210 + 80} q 110 -30 220 0 q 110 30 220 0`}
               stroke={COLORS.white}
-              strokeWidth={9}
+              strokeWidth={16}
               strokeLinecap="round"
               fill="none"
-              opacity={0.09}
+              opacity={0.1}
             />
           ))}
         </Svg>
       </Animated.View>
 
-      {/* breathing caustics */}
-      <Animated.View style={[{ position: 'absolute', left: -36, top: -36 }, causticStyle]}>
-        <Svg width={width + 72} height={height + 72}>
+      {/* caustic net — two offset rows of arrows that scroll downward like light on a floor */}
+      <Animated.View style={[{ position: 'absolute', left: -30, top: -30 }, causticStyle]}>
+        <Svg width={width + 60} height={height + 60}>
+          {Array.from({ length: caustics }, (_, index) => (
+            <Fragment key={`caustic-${index}`}>
+              <Path
+                d={`M-10 ${index * CAUSTIC_PERIOD + 46} q 36 -26 72 0 t 72 0 t 72 0 t 72 0 t 72 0`}
+                stroke={COLORS.white}
+                strokeWidth={7}
+                strokeLinecap="round"
+                fill="none"
+                opacity={0.62}
+              />
+              <Path
+                d={`M18 ${index * CAUSTIC_PERIOD + 118} q 40 24 80 0 t 80 0 t 80 0 t 80 0`}
+                stroke={COLORS.cyan}
+                strokeWidth={5}
+                strokeLinecap="round"
+                fill="none"
+                opacity={0.5}
+              />
+            </Fragment>
+          ))}
+        </Svg>
+      </Animated.View>
+
+      {/* second, faster net a half period out of phase so the pattern never looks like a grid */}
+      <Animated.View style={[{ position: 'absolute', left: -30, top: -30 }, deepCausticStyle]}>
+        <Svg width={width + 60} height={height + 60}>
           {Array.from({ length: caustics }, (_, index) => (
             <Path
-              key={`caustic-${index}`}
-              d={`M${14 + noisy(index, 23) * Math.max(1, width - 130)} ${index * 110 + 40} q 26 -20 52 0 q 26 20 52 0`}
-              stroke={index % 5 === 0 ? COLORS.cyan : COLORS.white}
-              strokeWidth={3.6}
+              key={`deep-${index}`}
+              d={`M-10 ${index * CAUSTIC_PERIOD + 110} q 48 -20 96 0 t 96 0 t 96 0 t 96 0`}
+              stroke={COLORS.white}
+              strokeWidth={9}
               strokeLinecap="round"
               fill="none"
             />
@@ -219,55 +255,6 @@ export function SeabedBackdrop({ width, height }: { width: number; height: numbe
         </Svg>
       </Animated.View>
     </View>
-  );
-}
-
-const ROCK_BODY = 'M50 9 L71 12 L86 27 L88 49 L79 70 L61 84 L41 86 L23 78 L11 57 L12 34 L27 16 Z';
-const ROCK_LIT = 'M27 16 L50 9 L71 12 L77 24 L53 31 L31 27 Z';
-const ROCK_DEEP = 'M79 26 L87 47 L78 69 L61 83 L43 85 L56 68 L75 55 L71 34 Z';
-const ROCK_MID = 'M31 27 L53 31 L75 34 L75 55 L56 68 L43 85 L26 76 L14 56 L13 35 Z';
-
-/** A single stage boulder seen from above. Locked / selected / cleared only change tone here. */
-export function StageRock({
-  size,
-  tint,
-  locked,
-  selected,
-  cleared
-}: {
-  size: number;
-  tint: string;
-  locked: boolean;
-  selected: boolean;
-  cleared: boolean;
-}): JSX.Element {
-  const base = locked ? mix(tint, LOCKED_TINT, 0.74) : cleared ? mix(tint, COLORS.white, 0.24) : tint;
-  const lit = mix(base, COLORS.white, locked ? 0.3 : 0.46);
-  const midTone = mix(base, ROCK_SHADE, locked ? 0.2 : 0.12);
-  const deep = mix(base, ROCK_SHADE, locked ? 0.46 : 0.34);
-  const rim = mix(base, ROCK_SHADE, locked ? 0.54 : 0.46);
-  const glow = mix(base, COLORS.white, 0.62);
-
-  return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Ellipse cx={50} cy={88} rx={36} ry={10} fill={ROCK_SHADE} opacity={locked ? 0.16 : 0.22} />
-
-      {selected ? (
-        <>
-          <Circle cx={50} cy={50} r={45} fill="none" stroke={glow} strokeWidth={10} opacity={0.32} />
-          <Circle cx={50} cy={50} r={44} fill="none" stroke={COLORS.white} strokeWidth={4.2} opacity={0.95} />
-        </>
-      ) : null}
-
-      <Path d={ROCK_BODY} fill={base} stroke={rim} strokeWidth={2.6} strokeLinejoin="round" />
-      <Path d={ROCK_MID} fill={midTone} opacity={0.55} />
-      <Path d={ROCK_DEEP} fill={deep} opacity={0.7} />
-      <Path d={ROCK_LIT} fill={lit} opacity={locked ? 0.65 : 0.92} />
-      <Path d="M30 24 Q40 14 55 14" stroke={COLORS.white} strokeWidth={3.4} strokeLinecap="round" fill="none" opacity={locked ? 0.3 : 0.6} />
-      <Ellipse cx={40} cy={52} rx={4.4} ry={3.4} fill={deep} opacity={0.45} />
-      <Ellipse cx={60} cy={46} rx={3.4} ry={2.6} fill={deep} opacity={0.35} />
-      <Ellipse cx={52} cy={66} rx={5} ry={3.4} fill={deep} opacity={0.3} />
-    </Svg>
   );
 }
 
