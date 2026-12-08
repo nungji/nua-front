@@ -12,7 +12,7 @@ import { StageConfig } from '@/games/repairman/game/types';
 import { buildMapNodes, MAP, mapContentHeight, trailPath } from '@/games/repairman/game/worldmap';
 import { DESIGN_FRAME, stageScale } from '@/stage';
 import { isStageUnlocked, useRepairmanProgress } from '@/store/useRepairmanProgress';
-import { COLORS, FONT, SHADOW, withAlpha } from '@/theme';
+import { COLORS, FONT, SHADOW, TOP_BAR_HEIGHT, withAlpha } from '@/theme';
 
 import { ClearBadge, FeatureIcon, LockIcon, SeabedBackdrop } from './SeabedDecor';
 import { PearlMarker } from './OceanDecor';
@@ -26,13 +26,28 @@ const MAX_MAP_FACTOR = 1.4;
 type Feature = ReturnType<typeof stageFeatures>[number];
 
 /** Rock colours per mechanic. Locked rocks ignore the tint and go grey. */
-const TINTS = {
-  plain: { fill: '#E9C481', stripe: '#B0854A', core: '#FFF4DC', ink: '#4A3418' },
-  rotate: { fill: '#9FE6F2', stripe: '#4FA9BE', core: '#E8FBFF', ink: '#14525F' },
-  flip: { fill: '#FFB1A4', stripe: '#D46C58', core: '#FFEDE8', ink: '#6E2A22' },
-  both: { fill: '#CBA6E8', stripe: '#8D6BB4', core: '#F3E9FF', ink: '#42265F' },
-  locked: { fill: '#C6CDD4', stripe: '#8D97A1', core: '#EDF0F3', ink: '#3F4A55' }
-} as const;
+type RockTint = { fill: string; stripe: string; core: string; ink: string };
+
+/** Locked markers keep a washed-out version of their mechanic colour so traits stay readable. */
+const LOCKED_INK = '#3F4A55';
+const TINTS: Record<'plain' | 'rotate' | 'flip' | 'both', RockTint & { locked: RockTint }> = {
+  plain: {
+    fill: '#E9C481', stripe: '#B0854A', core: '#FFF4DC', ink: '#4A3418',
+    locked: { fill: '#D9CDB4', stripe: '#A9977A', core: '#EFE9DA', ink: LOCKED_INK }
+  },
+  rotate: {
+    fill: '#9FE6F2', stripe: '#4FA9BE', core: '#E8FBFF', ink: '#14525F',
+    locked: { fill: '#C3D9E0', stripe: '#8FA6AE', core: '#E4EFF3', ink: LOCKED_INK }
+  },
+  flip: {
+    fill: '#FFB1A4', stripe: '#D46C58', core: '#FFEDE8', ink: '#6E2A22',
+    locked: { fill: '#E3C6C0', stripe: '#AC8A83', core: '#F4E5E1', ink: LOCKED_INK }
+  },
+  both: {
+    fill: '#CBA6E8', stripe: '#8D6BB4', core: '#F3E9FF', ink: '#42265F',
+    locked: { fill: '#CFC4DC', stripe: '#9A8EA8', core: '#EDE7F3', ink: LOCKED_INK }
+  }
+};
 
 type TintKey = keyof typeof TINTS;
 
@@ -101,9 +116,13 @@ export function StageMap({ accent, onStart, onExit }: StageMapProps) {
       stone,
       sway: MAP.sway * mapFactor,
       topPadding: Math.round(MAP.topPadding * mapFactor),
-      bottomPadding: Math.round(MAP.bottomPadding * mapFactor)
+      // a short panel (landscape) would scroll the first stage off the top without this clamp
+      bottomPadding: Math.min(
+        Math.round(MAP.bottomPadding * mapFactor),
+        Math.round(Math.max(150, (height - TOP_BAR_HEIGHT * scale - 60) * 0.55))
+      )
     }),
-    [mapFactor, stepY, stone]
+    [height, mapFactor, scale, stepY, stone]
   );
 
   const contentHeight = useMemo(() => mapContentHeight(STAGES.length, layout), [layout]);
@@ -172,7 +191,8 @@ export function StageMap({ accent, onStart, onExit }: StageMapProps) {
               const locked = !isStageUnlocked(stageItem.id, cleared);
               const won = cleared.includes(stageItem.id);
               const active = node.id === selected;
-              const tint = locked ? TINTS.locked : TINTS[tintKey(traits)];
+              const base = TINTS[tintKey(traits)];
+              const tint = locked ? base.locked : base;
               const dependent = traits.includes('dependency');
 
               return (
