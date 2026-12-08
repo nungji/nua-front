@@ -28,6 +28,7 @@ import { piecePolygon } from '@/games/repairman/game/shapes';
 import { buildPuzzle, findStage, PIECE_PAD, puzzleScale, SNAP_RADIUS, tiltFor } from '@/games/repairman/game/stages';
 import { Piece } from '@/games/repairman/game/types';
 import { useRepairmanStore } from '@/store/useRepairmanStore';
+import { useRepairmanProgress } from '@/store/useRepairmanProgress';
 import { stageScale } from '@/stage';
 import { COLORS, FONT } from '@/theme';
 
@@ -71,6 +72,7 @@ function PlayRound({ stageId, onExit, onRestart }: PlayScreenProps & { onRestart
   const flip = useRepairmanStore((state) => state.flip);
   const miss = useRepairmanStore((state) => state.miss);
   const reset = useRepairmanStore((state) => state.reset);
+  const clearStage = useRepairmanProgress((state) => state.clearStage);
 
   useEffect(() => {
     if (storedStage !== stageId || !useRepairmanStore.getState().taskId) {
@@ -83,6 +85,12 @@ function PlayRound({ stageId, onExit, onRestart }: PlayScreenProps & { onRestart
   const pieces = puzzle.pieces;
   const placedCount = pieces.filter((piece) => placed[piece.id]).length;
   const completed = placedCount === pieces.length;
+
+  useEffect(() => {
+    if (completed) {
+      clearStage(stageId);
+    }
+  }, [completed, clearStage, stageId]);
 
   const worldRef = useRef<ReturnType<typeof createWorld> | null>(null);
   const placedRef = useRef(placed);
