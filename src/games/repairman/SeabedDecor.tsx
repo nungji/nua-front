@@ -1,7 +1,7 @@
 import { Fragment, useEffect, type JSX } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Ellipse, FeGaussianBlur, Filter, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 import { COLORS } from '@/theme';
 
@@ -67,7 +67,7 @@ const LOCKED_TINT = mix(COLORS.shadow, COLORS.white, 0.56);
 const LOCK_INK = mix(COLORS.shadow, COLORS.white, 0.4);
 const CLEAR_FILL = mix(COLORS.ocean, COLORS.mint, 0.3);
 /** Vertical period of the caustic rows; the flow animation moves exactly one period. */
-const CAUSTIC_PERIOD = 132;
+const CAUSTIC_PERIOD = 176;
 
 /** One hump every `seg` px, repeated until the path is wider than the panel. */
 function wavePath(startX: number, y: number, seg: number, amp: number, width: number) {
@@ -86,7 +86,7 @@ export function SeabedBackdrop({ width, height }: { width: number; height: numbe
     sway.value = withRepeat(withTiming(1, { duration: 9000, easing: Easing.inOut(Easing.sin) }), -1, true);
     breathe.value = withRepeat(withTiming(1, { duration: 5200, easing: Easing.inOut(Easing.sin) }), -1, true);
     // linear and exactly one period, so the caustic rows loop without a visible seam
-    flow.value = withRepeat(withTiming(1, { duration: 6400, easing: Easing.linear }), -1, false);
+    flow.value = withRepeat(withTiming(1, { duration: 8500, easing: Easing.linear }), -1, false);
   }, [breathe, flow, sway]);
 
   const waterStyle = useAnimatedStyle(() => ({
@@ -205,82 +205,54 @@ export function SeabedBackdrop({ width, height }: { width: number; height: numbe
       {/* water sheet and broad swells drifting sideways */}
       <Animated.View style={[{ position: 'absolute', left: -24, top: -24 }, waterStyle]}>
         <Svg width={width + 48} height={height + 48}>
-          <Defs>
-            <Filter id="swellBlur" x="-20%" y="-20%" width="140%" height="140%">
-              <FeGaussianBlur stdDeviation={9} />
-            </Filter>
-          </Defs>
           <Rect x={0} y={0} width={width + 48} height={height + 48} fill={WATER_TINT} opacity={0.14} />
-          <G filter="url(#swellBlur)">
-            {Array.from({ length: swells }, (_, index) => (
-              <Path
-                key={`swell-${index}`}
-                d={wavePath(-20 + noisy(index, 31) * 40, index * 210 + 80, 200 + noisy(index, 33) * 60, 24 + noisy(index, 35) * 12, width)}
-                stroke={COLORS.white}
-                strokeWidth={18 + noisy(index, 37) * 10}
-                strokeLinecap="round"
-                fill="none"
-                opacity={0.14 + noisy(index, 39) * 0.08}
-              />
-            ))}
-          </G>
+          {Array.from({ length: swells }, (_, index) => {
+            const d = wavePath(-20 + noisy(index, 31) * 40, index * 210 + 80, 200 + noisy(index, 33) * 60, 24 + noisy(index, 35) * 12, width);
+            const w = 16 + noisy(index, 37) * 10;
+
+            return (
+              <Fragment key={`swell-${index}`}>
+                <Path d={d} stroke={COLORS.white} strokeWidth={w * 2.2} strokeLinecap="round" fill="none" opacity={0.06} />
+                <Path d={d} stroke={COLORS.white} strokeWidth={w} strokeLinecap="round" fill="none" opacity={0.12} />
+              </Fragment>
+            );
+          })}
         </Svg>
       </Animated.View>
 
-      {/* caustic net — two offset rows of arrows that scroll downward like light on a floor */}
+      {/* caustic net — soft stacked strokes instead of an SVG blur filter, which re-rasterises
+          the whole 2 900 px layer every frame and drops the map to single-digit fps */}
       <Animated.View style={[{ position: 'absolute', left: -30, top: -30 }, causticStyle]}>
         <Svg width={width + 60} height={height + 60}>
-          <Defs>
-            <Filter id="causticBlur" x="-15%" y="-15%" width="130%" height="130%">
-              <FeGaussianBlur stdDeviation={3.4} />
-            </Filter>
-          </Defs>
-          <G filter="url(#causticBlur)">
-            {Array.from({ length: caustics }, (_, index) => (
+          {Array.from({ length: caustics }, (_, index) => {
+            const white = wavePath(-10 + noisy(index, 41) * 30, index * CAUSTIC_PERIOD + 46, 62 + noisy(index, 43) * 34, 20 + noisy(index, 45) * 12, width);
+            const cyan = wavePath(18 + noisy(index, 51) * 30, index * CAUSTIC_PERIOD + 118, 68 + noisy(index, 53) * 34, -18 - noisy(index, 55) * 12, width);
+
+            return (
               <Fragment key={`caustic-${index}`}>
-                <Path
-                  d={wavePath(-10 + noisy(index, 41) * 30, index * CAUSTIC_PERIOD + 46, 62 + noisy(index, 43) * 34, 20 + noisy(index, 45) * 12, width)}
-                  stroke={COLORS.white}
-                  strokeWidth={7 + noisy(index, 47) * 5}
-                  strokeLinecap="round"
-                  fill="none"
-                  opacity={0.55 + noisy(index, 49) * 0.25}
-                />
-                <Path
-                  d={wavePath(18 + noisy(index, 51) * 30, index * CAUSTIC_PERIOD + 118, 68 + noisy(index, 53) * 34, -18 - noisy(index, 55) * 12, width)}
-                  stroke={COLORS.cyan}
-                  strokeWidth={5 + noisy(index, 57) * 4}
-                  strokeLinecap="round"
-                  fill="none"
-                  opacity={0.45 + noisy(index, 59) * 0.2}
-                />
+                <Path d={white} stroke={COLORS.white} strokeWidth={15 + noisy(index, 47) * 8} strokeLinecap="round" fill="none" opacity={0.16} />
+                <Path d={white} stroke={COLORS.white} strokeWidth={6 + noisy(index, 47) * 4} strokeLinecap="round" fill="none" opacity={0.5} />
+                <Path d={cyan} stroke={COLORS.cyan} strokeWidth={12 + noisy(index, 57) * 6} strokeLinecap="round" fill="none" opacity={0.14} />
+                <Path d={cyan} stroke={COLORS.cyan} strokeWidth={4 + noisy(index, 57) * 3} strokeLinecap="round" fill="none" opacity={0.4} />
               </Fragment>
-            ))}
-          </G>
+            );
+          })}
         </Svg>
       </Animated.View>
 
-      {/* second, faster net a half period out of phase so the pattern never looks like a grid */}
+      {/* second, slower net a half period out of phase so the pattern never reads as a grid */}
       <Animated.View style={[{ position: 'absolute', left: -30, top: -30 }, deepCausticStyle]}>
         <Svg width={width + 60} height={height + 60}>
-          <Defs>
-            <Filter id="deepBlur" x="-15%" y="-15%" width="130%" height="130%">
-              <FeGaussianBlur stdDeviation={5.5} />
-            </Filter>
-          </Defs>
-          <G filter="url(#deepBlur)">
-            {Array.from({ length: caustics }, (_, index) => (
-              <Path
-                key={`deep-${index}`}
-                d={wavePath(-10 + noisy(index, 61) * 40, index * CAUSTIC_PERIOD + 110, 88 + noisy(index, 63) * 40, 16 + noisy(index, 65) * 10, width)}
-                stroke={COLORS.white}
-                strokeWidth={10 + noisy(index, 67) * 6}
-                strokeLinecap="round"
-                fill="none"
-                opacity={0.7}
-              />
-            ))}
-          </G>
+          {Array.from({ length: caustics }, (_, index) => {
+            const d = wavePath(-10 + noisy(index, 61) * 40, index * CAUSTIC_PERIOD + 110, 88 + noisy(index, 63) * 40, 16 + noisy(index, 65) * 10, width);
+
+            return (
+              <Fragment key={`deep-${index}`}>
+                <Path d={d} stroke={COLORS.white} strokeWidth={18 + noisy(index, 67) * 8} strokeLinecap="round" fill="none" opacity={0.07} />
+                <Path d={d} stroke={COLORS.white} strokeWidth={8 + noisy(index, 67) * 4} strokeLinecap="round" fill="none" opacity={0.16} />
+              </Fragment>
+            );
+          })}
         </Svg>
       </Animated.View>
     </View>
