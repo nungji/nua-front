@@ -6,7 +6,7 @@ import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
-  ZoomIn,
+  FadeIn,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -120,6 +120,17 @@ function PlayRound({ stageId, onExit, onHome, onNext, onRestart }: PlayScreenPro
   }, [completed, glow]);
 
   const glowStyle = useAnimatedStyle(() => ({ opacity: 0.35 + glow.value * 0.65 }));
+
+  // The dim covers the screen and only fades; the card keeps its size and slides 20px down.
+  const cardIn = useSharedValue(0);
+  useEffect(() => {
+    cardIn.value = showResult ? withTiming(1, { duration: 280, easing: Easing.out(Easing.cubic) }) : 0;
+  }, [cardIn, showResult]);
+
+  const cardStyle = useAnimatedStyle(() => ({
+    opacity: cardIn.value,
+    transform: [{ translateY: -20 * (1 - cardIn.value) }]
+  }));
 
   const worldRef = useRef<ReturnType<typeof createWorld> | null>(null);
   const placedRef = useRef(placed);
@@ -595,34 +606,10 @@ function PlayRound({ stageId, onExit, onHome, onNext, onRestart }: PlayScreenPro
       </View>
 
       {showResult ? (
-        <Animated.View
-          entering={ZoomIn.duration(220)}
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 0,
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingHorizontal: 24,
-            backgroundColor: 'rgba(6, 42, 94, 0.38)'
-          }}
-        >
-          <View
-            testID="repairman-result"
-            style={{
-              width: '100%',
-              maxWidth: 380,
-              borderRadius: 32,
-              backgroundColor: '#FFF9E8',
-              paddingHorizontal: 22,
-              paddingTop: 22,
-              paddingBottom: 20,
-              gap: 10,
-              boxShadow: '0 10px 0 #0087DB'
-            }}
-          >
+        <View style={styles.resultOverlay}>
+          <Animated.View entering={FadeIn.duration(200)} style={styles.resultDim} />
+          <Animated.View style={[styles.resultCardWrap, cardStyle]}>
+            <View testID="repairman-result" style={styles.resultCard}>
             <Text style={{ fontFamily: FONT, fontSize: 32, color: '#0E5E93', textAlign: 'center' }}>완성!</Text>
             <Text style={{ fontFamily: FONT, fontSize: 17, color: '#3F7B94', textAlign: 'center', marginBottom: 4 }}>
               {stage.id}. {puzzle.stageName}
@@ -656,8 +643,9 @@ function PlayRound({ stageId, onExit, onHome, onNext, onRestart }: PlayScreenPro
             >
               <Text style={styles.resultSecondaryText}>다시하기</Text>
             </Pressable>
-          </View>
-        </Animated.View>
+            </View>
+          </Animated.View>
+        </View>
       ) : null}
       </SafeAreaView>
     </View>
@@ -723,6 +711,37 @@ const styles = {
     position: 'absolute' as const,
     left: 0,
     top: 0
+  },
+  resultOverlay: {
+    position: 'absolute' as const,
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    paddingHorizontal: 24
+  },
+  resultDim: {
+    position: 'absolute' as const,
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(6, 42, 94, 0.42)'
+  },
+  resultCardWrap: {
+    width: '100%' as const,
+    maxWidth: 380
+  },
+  resultCard: {
+    borderRadius: 32,
+    backgroundColor: '#FFF9E8',
+    paddingHorizontal: 22,
+    paddingTop: 22,
+    paddingBottom: 20,
+    gap: 10,
+    boxShadow: '0 10px 0 #0087DB'
   },
   resultPrimary: {
     height: 62,
