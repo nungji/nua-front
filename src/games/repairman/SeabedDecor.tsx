@@ -69,6 +69,13 @@ const CLEAR_FILL = mix(COLORS.ocean, COLORS.mint, 0.3);
 /** Vertical period of the caustic rows; the flow animation moves exactly one period. */
 const CAUSTIC_PERIOD = 132;
 
+/** One hump every `seg` px, repeated until the path is wider than the panel. */
+function wavePath(startX: number, y: number, seg: number, amp: number, width: number) {
+  const repeats = Math.max(1, Math.ceil((width + 120) / seg));
+
+  return `M${startX} ${y} q ${seg / 2} ${-amp} ${seg} 0${` t ${seg} 0`.repeat(repeats)}`;
+}
+
 /** Top-down seabed: warm sand, ripples, breathing caustics and a slowly swaying water sheet. */
 export function SeabedBackdrop({ width, height }: { width: number; height: number }): JSX.Element {
   const sway = useSharedValue(0);
@@ -202,7 +209,7 @@ export function SeabedBackdrop({ width, height }: { width: number; height: numbe
           {Array.from({ length: swells }, (_, index) => (
             <Path
               key={`swell-${index}`}
-              d={`M-20 ${index * 210 + 80} q 110 -30 220 0 q 110 30 220 0`}
+              d={wavePath(-20, index * 210 + 80, 220, 30, width)}
               stroke={COLORS.white}
               strokeWidth={16}
               strokeLinecap="round"
@@ -219,7 +226,7 @@ export function SeabedBackdrop({ width, height }: { width: number; height: numbe
           {Array.from({ length: caustics }, (_, index) => (
             <Fragment key={`caustic-${index}`}>
               <Path
-                d={`M-10 ${index * CAUSTIC_PERIOD + 46} q 36 -26 72 0 t 72 0 t 72 0 t 72 0 t 72 0`}
+                d={wavePath(-10, index * CAUSTIC_PERIOD + 46, 72, 26, width)}
                 stroke={COLORS.white}
                 strokeWidth={7}
                 strokeLinecap="round"
@@ -227,7 +234,7 @@ export function SeabedBackdrop({ width, height }: { width: number; height: numbe
                 opacity={0.62}
               />
               <Path
-                d={`M18 ${index * CAUSTIC_PERIOD + 118} q 40 24 80 0 t 80 0 t 80 0 t 80 0`}
+                d={wavePath(18, index * CAUSTIC_PERIOD + 118, 80, -24, width)}
                 stroke={COLORS.cyan}
                 strokeWidth={5}
                 strokeLinecap="round"
@@ -245,7 +252,7 @@ export function SeabedBackdrop({ width, height }: { width: number; height: numbe
           {Array.from({ length: caustics }, (_, index) => (
             <Path
               key={`deep-${index}`}
-              d={`M-10 ${index * CAUSTIC_PERIOD + 110} q 48 -20 96 0 t 96 0 t 96 0 t 96 0`}
+              d={wavePath(-10, index * CAUSTIC_PERIOD + 110, 96, 20, width)}
               stroke={COLORS.white}
               strokeWidth={9}
               strokeLinecap="round"
