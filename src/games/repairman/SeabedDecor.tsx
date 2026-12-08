@@ -1,7 +1,7 @@
 import { Fragment, useEffect, type JSX } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, FeGaussianBlur, Filter, G, Path, Rect } from 'react-native-svg';
 
 import { COLORS } from '@/theme';
 
@@ -205,60 +205,82 @@ export function SeabedBackdrop({ width, height }: { width: number; height: numbe
       {/* water sheet and broad swells drifting sideways */}
       <Animated.View style={[{ position: 'absolute', left: -24, top: -24 }, waterStyle]}>
         <Svg width={width + 48} height={height + 48}>
+          <Defs>
+            <Filter id="swellBlur" x="-20%" y="-20%" width="140%" height="140%">
+              <FeGaussianBlur stdDeviation={9} />
+            </Filter>
+          </Defs>
           <Rect x={0} y={0} width={width + 48} height={height + 48} fill={WATER_TINT} opacity={0.14} />
-          {Array.from({ length: swells }, (_, index) => (
-            <Path
-              key={`swell-${index}`}
-              d={wavePath(-20, index * 210 + 80, 220, 30, width)}
-              stroke={COLORS.white}
-              strokeWidth={16}
-              strokeLinecap="round"
-              fill="none"
-              opacity={0.1}
-            />
-          ))}
+          <G filter="url(#swellBlur)">
+            {Array.from({ length: swells }, (_, index) => (
+              <Path
+                key={`swell-${index}`}
+                d={wavePath(-20 + noisy(index, 31) * 40, index * 210 + 80, 200 + noisy(index, 33) * 60, 24 + noisy(index, 35) * 12, width)}
+                stroke={COLORS.white}
+                strokeWidth={18 + noisy(index, 37) * 10}
+                strokeLinecap="round"
+                fill="none"
+                opacity={0.14 + noisy(index, 39) * 0.08}
+              />
+            ))}
+          </G>
         </Svg>
       </Animated.View>
 
       {/* caustic net — two offset rows of arrows that scroll downward like light on a floor */}
       <Animated.View style={[{ position: 'absolute', left: -30, top: -30 }, causticStyle]}>
         <Svg width={width + 60} height={height + 60}>
-          {Array.from({ length: caustics }, (_, index) => (
-            <Fragment key={`caustic-${index}`}>
-              <Path
-                d={wavePath(-10, index * CAUSTIC_PERIOD + 46, 72, 26, width)}
-                stroke={COLORS.white}
-                strokeWidth={7}
-                strokeLinecap="round"
-                fill="none"
-                opacity={0.62}
-              />
-              <Path
-                d={wavePath(18, index * CAUSTIC_PERIOD + 118, 80, -24, width)}
-                stroke={COLORS.cyan}
-                strokeWidth={5}
-                strokeLinecap="round"
-                fill="none"
-                opacity={0.5}
-              />
-            </Fragment>
-          ))}
+          <Defs>
+            <Filter id="causticBlur" x="-15%" y="-15%" width="130%" height="130%">
+              <FeGaussianBlur stdDeviation={3.4} />
+            </Filter>
+          </Defs>
+          <G filter="url(#causticBlur)">
+            {Array.from({ length: caustics }, (_, index) => (
+              <Fragment key={`caustic-${index}`}>
+                <Path
+                  d={wavePath(-10 + noisy(index, 41) * 30, index * CAUSTIC_PERIOD + 46, 62 + noisy(index, 43) * 34, 20 + noisy(index, 45) * 12, width)}
+                  stroke={COLORS.white}
+                  strokeWidth={7 + noisy(index, 47) * 5}
+                  strokeLinecap="round"
+                  fill="none"
+                  opacity={0.55 + noisy(index, 49) * 0.25}
+                />
+                <Path
+                  d={wavePath(18 + noisy(index, 51) * 30, index * CAUSTIC_PERIOD + 118, 68 + noisy(index, 53) * 34, -18 - noisy(index, 55) * 12, width)}
+                  stroke={COLORS.cyan}
+                  strokeWidth={5 + noisy(index, 57) * 4}
+                  strokeLinecap="round"
+                  fill="none"
+                  opacity={0.45 + noisy(index, 59) * 0.2}
+                />
+              </Fragment>
+            ))}
+          </G>
         </Svg>
       </Animated.View>
 
       {/* second, faster net a half period out of phase so the pattern never looks like a grid */}
       <Animated.View style={[{ position: 'absolute', left: -30, top: -30 }, deepCausticStyle]}>
         <Svg width={width + 60} height={height + 60}>
-          {Array.from({ length: caustics }, (_, index) => (
-            <Path
-              key={`deep-${index}`}
-              d={wavePath(-10, index * CAUSTIC_PERIOD + 110, 96, 20, width)}
-              stroke={COLORS.white}
-              strokeWidth={9}
-              strokeLinecap="round"
-              fill="none"
-            />
-          ))}
+          <Defs>
+            <Filter id="deepBlur" x="-15%" y="-15%" width="130%" height="130%">
+              <FeGaussianBlur stdDeviation={5.5} />
+            </Filter>
+          </Defs>
+          <G filter="url(#deepBlur)">
+            {Array.from({ length: caustics }, (_, index) => (
+              <Path
+                key={`deep-${index}`}
+                d={wavePath(-10 + noisy(index, 61) * 40, index * CAUSTIC_PERIOD + 110, 88 + noisy(index, 63) * 40, 16 + noisy(index, 65) * 10, width)}
+                stroke={COLORS.white}
+                strokeWidth={10 + noisy(index, 67) * 6}
+                strokeLinecap="round"
+                fill="none"
+                opacity={0.7}
+              />
+            ))}
+          </G>
         </Svg>
       </Animated.View>
     </View>
