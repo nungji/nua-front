@@ -155,10 +155,10 @@ export const OCEAN_STAGES: { name: string; parts: PartSpec[] }[] = [
   { name: '산호 궁전', parts: [
     { id: 'ocean20_foundation', shape: 'ocean20_foundation', slot: { x: 0, y: 160 }, color: '#B8B1F3' },
     { id: 'ocean20_leftTower', shape: 'ocean20_leftTower', slot: { x: 0, y: 60 }, color: '#B8B1F3' },
-    { id: 'ocean20_rightTower', shape: 'ocean20_rightTower', slot: { x: 130, y: 60 }, color: '#B8B1F3' },
+    { id: 'ocean20_rightTower', shape: 'ocean20_rightTower', slot: { x: 130, y: 62 }, color: '#B8B1F3' },
     { id: 'ocean20_hall', shape: 'ocean20_hall', slot: { x: 38, y: 98 }, color: '#B8B1F3' },
     { id: 'ocean20_leftRoof', shape: 'ocean20_leftRoof', slot: { x: -6, y: 35 }, color: '#B8B1F3' },
-    { id: 'ocean20_rightRoof', shape: 'ocean20_rightRoof', slot: { x: 124, y: 35 }, color: '#B8B1F3' },
+    { id: 'ocean20_rightRoof', shape: 'ocean20_rightRoof', slot: { x: 124, y: 38 }, color: '#B8B1F3' },
     { id: 'ocean20_top', shape: 'ocean20_top', slot: { x: 60, y: 54 }, color: '#B8B1F3' },
     { id: 'ocean20_dome', shape: 'ocean20_dome', slot: { x: 54, y: 24 }, color: '#B8B1F3' },
     { id: 'ocean20_gate', shape: 'ocean20_gate', slot: { x: 69, y: 118 }, color: '#B8B1F3' },
