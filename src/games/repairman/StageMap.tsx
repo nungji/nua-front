@@ -336,8 +336,8 @@ export function StageMap({ accent, onStart, onExit }: StageMapProps) {
                     <FeatureIcon
                       key={trait}
                       feature={trait}
-                      size={Math.max(28, Math.round(30 * sheetScale))}
-                      color="#6C5636"
+                      size={Math.max(30, Math.round(32 * sheetScale))}
+                      color="#5C4526"
                     />
                   ))}
                 </View>
@@ -362,10 +362,10 @@ export function StageMap({ accent, onStart, onExit }: StageMapProps) {
                     <View
                       key={item.id}
                       style={{
-                        height: Math.max(8, Math.round(10 * sheetScale)),
+                        height: Math.max(9, Math.round(11 * sheetScale)),
                         flex: 1,
                         borderRadius: 999,
-                        backgroundColor: cleared.includes(item.id) ? '#F2A03D' : '#E4D4B2'
+                        backgroundColor: cleared.includes(item.id) ? '#F2A03D' : '#DCC49A'
                       }}
                     />
                   ))}
