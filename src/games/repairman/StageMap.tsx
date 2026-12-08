@@ -109,6 +109,8 @@ export function StageMap({ accent, onStart, onExit }: StageMapProps) {
   const scrollRef = useRef<ScrollView>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const cleared = useRepairmanProgress((state) => state.cleared);
+  const unlockAll = useRepairmanProgress((state) => state.unlockAll);
+  const toggleUnlockAll = useRepairmanProgress((state) => state.toggleUnlockAll);
 
   const layout = useMemo(
     () => ({
@@ -134,7 +136,7 @@ export function StageMap({ accent, onStart, onExit }: StageMapProps) {
   );
 
   const stage = selected === null ? null : STAGES.find((item) => item.id === selected) ?? null;
-  const stageLocked = stage ? !isStageUnlocked(stage.id, cleared) : false;
+  const stageLocked = stage ? !isStageUnlocked(stage.id, cleared, unlockAll) : false;
   // building a puzzle is not free, so only the stage that is actually open gets a preview
   const preview = useMemo(() => (stage && !stageLocked ? buildPreview(stage) : null), [stage, stageLocked]);
   const stageTraits = useMemo(() => (stage ? stageFeatures(stage) : []), [stage]);
@@ -145,17 +147,26 @@ export function StageMap({ accent, onStart, onExit }: StageMapProps) {
 
   // A stage can become locked again (progress reset), so never leave it selected.
   useEffect(() => {
-    if (selected !== null && !isStageUnlocked(selected, cleared)) {
+    if (selected !== null && !isStageUnlocked(selected, cleared, unlockAll)) {
       setSelected(null);
     }
-  }, [cleared, selected]);
+  }, [cleared, selected, unlockAll]);
 
   return (
     <View className="flex-1" style={{ backgroundColor: COLORS.oceanDeep }}>
       <StageBackdrop dim={0.06} />
 
       <SafeAreaView className="flex-1" edges={['top']}>
-        <TopBar title="수리공" onBack={onExit} right={<WalletBadge game="repairman" />} />
+        <TopBar
+          title="수리공"
+          onBack={onExit}
+          right={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Math.max(6, Math.round(10 * scale)) }}>
+              <AdminCheck on={unlockAll} scale={scale} onToggle={toggleUnlockAll} />
+              <WalletBadge game="repairman" />
+            </View>
+          }
+        />
 
         <View style={styles.mapPanel}>
           <ScrollView
@@ -188,7 +199,7 @@ export function StageMap({ accent, onStart, onExit }: StageMapProps) {
             {nodes.map((node) => {
               const stageItem = STAGES[node.id - 1];
               const traits = featuresById.get(stageItem.id) ?? [];
-              const locked = !isStageUnlocked(stageItem.id, cleared);
+              const locked = !isStageUnlocked(stageItem.id, cleared, unlockAll);
               const won = cleared.includes(stageItem.id);
               const active = node.id === selected;
               const base = TINTS[tintKey(traits)];
@@ -486,3 +497,35 @@ const styles = {
     backgroundColor: '#F6DFB4'
   }
 };
+
+/** Admin switch next to the coin badge: opens every stage regardless of the clear chain. */
+function AdminCheck({ on, scale, onToggle }: { on: boolean; scale: number; onToggle: () => void }) {
+  const size = Math.max(28, Math.round(40 * scale));
+
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      aria-checked={on}
+      accessibilityLabel="모든 스테이지 해금"
+      hitSlop={10}
+      onPress={onToggle}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: Math.round(size * 0.28),
+        borderWidth: Math.max(2, Math.round(4 * scale)),
+        borderColor: on ? COLORS.oceanMid : COLORS.white,
+        backgroundColor: on ? COLORS.ocean : withAlpha(COLORS.white, 0.22),
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}
+    >
+      {on ? (
+        <Svg width={size * 0.68} height={size * 0.68} viewBox="0 0 24 24">
+          <Path d="M5 12.5 L10 17.5 L19 7" stroke={COLORS.white} strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </Svg>
+      ) : null}
+    </Pressable>
+  );
+}
