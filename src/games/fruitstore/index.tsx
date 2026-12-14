@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useStageRouter } from '@/hooks/useStageRouter';
 import { useAquariumStore, type AquariumRun } from '@/store/useAquariumStore';
+import { useAquariumDemoStore } from '@/store/useAquariumDemoStore';
 import type { GameSceneProps } from '../types';
 import { aquariumStages, AQUARIUM_CUSTOMER_GOAL, gameReducer, createInitialState, completedOrdersFor, CUSTOMER_COUNT, REWARD, DEFAULT_KINDS, isShelf, orderFor, orderReviewState, orderItems, describeCounts, describeItems, transitionDelay } from './game';
 import { COLORS, FruitStoreBoard, SCREENS } from './Scene';
@@ -36,21 +37,25 @@ export function FruitStoreScene(_props: GameSceneProps) {
   const preview = (__DEV__ && params.ending === '1') || (params.screen !== undefined && Number.isInteger(Number(params.screen)) && Number(params.screen) >= 1 && Number(params.screen) <= SCREENS.length);
   const [active, setActive] = useState<{ stage: number; run: AquariumRun; key: number } | null>(null);
   const sequence = useRef(0);
+  const demo = useAquariumDemoStore(s => s.enabled);
   const start = (stage: number, replay = false) => {
     const saved = useAquariumStore.getState();
     const entry = aquariumStages(saved.totalServed).find(item => item.stage === stage);
-    if (!entry?.unlocked) return;
-    const run = !replay && saved.runs[stage] || { state: createInitialState(entry.startAt, saved.previousOrders), taskId: null };
-    saved.saveRun(stage, run);
+    if (!entry || (!entry.unlocked && !demo)) return;
+    const stored = demo ? useAquariumDemoStore.getState().runs[stage] : saved.runs[stage];
+    const resumable = stored && (!demo || stored.state.completed < CUSTOMER_COUNT);
+    const run = !replay && resumable && stored || { state: createInitialState(demo ? (stage - 1) * CUSTOMER_COUNT : entry.startAt, demo ? [] : saved.previousOrders), taskId: null };
+    if (demo) useAquariumDemoStore.getState().saveRun(stage, run);
+    else saved.saveRun(stage, run);
     setActive({ stage, run, key: ++sequence.current });
   };
   if (preview) return <AquariumPlay initialRun={{ state: createInitialState(), taskId: null }} stage={1} onHome={() => go('/games/fruitstore')} onReplay={() => go('/games/fruitstore')} />;
-  if (active) return <AquariumPlay key={active.key} initialRun={active.run} stage={active.stage} onHome={() => setActive(null)} onReplay={() => { useAquariumStore.getState().clearRun(active.stage); start(1, true); }} />;
+  if (active) return <AquariumPlay key={active.key} initialRun={active.run} stage={active.stage} demo={demo} onHome={() => setActive(null)} onReplay={() => { if (!demo) useAquariumStore.getState().clearRun(active.stage); start(1, true); }} />;
   // A separate credits visit must not replace a paused replay of stage five.
   return <AquariumHome onStart={start} onExit={back} onEnding={() => setActive({ stage: 0, run: { state: createInitialState(AQUARIUM_CUSTOMER_GOAL), taskId: null }, key: ++sequence.current })} />;
 }
 
-function AquariumPlay({ initialRun, stage, onHome, onReplay }: { initialRun: AquariumRun; stage: number; onHome: () => void; onReplay: () => void }) {
+function AquariumPlay({ initialRun, stage, demo = false, onHome, onReplay }: { initialRun: AquariumRun; stage: number; demo?: boolean; onHome: () => void; onReplay: () => void }) {
   const params = useLocalSearchParams<{ screen?: string; ending?: string }>();
   const requested = Number(params.screen);
   const endingPreview = __DEV__ && params.ending === '1';
@@ -65,23 +70,24 @@ function AquariumPlay({ initialRun, stage, onHome, onReplay }: { initialRun: Aqu
     const previous = stateRef.current;
     const next = gameReducer(previous, action);
     if (next === previous) return;
-    taskRef.current = trackAquarium(previous, next, action, taskRef.current);
+    if (!demo) taskRef.current = trackAquarium(previous, next, action, taskRef.current);
     const progress = useAquariumStore.getState();
-    progress.remember(next.totalServed, completedOrdersFor(next));
+    if (!demo) progress.remember(next.totalServed, completedOrdersFor(next));
     if (previous.screen === 24 && next.screen === 0) {
-      progress.clearRun(stage);
+      if (!demo) progress.clearRun(stage);
       onHome();
       return;
     }
-    progress.saveRun(stage, { state: next, taskId: taskRef.current });
+    if (demo) useAquariumDemoStore.getState().saveRun(stage, { state: next, taskId: null });
+    else progress.saveRun(stage, { state: next, taskId: taskRef.current });
     stateRef.current = next;
     rawDispatch(action);
-  }, [preview, stage, onHome]);
+  }, [preview, demo, stage, onHome]);
   const [orderOpen, setOrderOpen] = useState(false);
   const returnHome = useCallback(() => {
-    if (!preview && [24, ENDING_SCREEN].includes(stateRef.current.screen)) useAquariumStore.getState().clearRun(stage);
+    if (!preview && !demo && [24, ENDING_SCREEN].includes(stateRef.current.screen)) useAquariumStore.getState().clearRun(stage);
     onHome();
-  }, [preview, stage, onHome]);
+  }, [preview, demo, stage, onHome]);
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => { if (orderOpen) setOrderOpen(false); else returnHome(); return true; });
     return () => subscription.remove();
@@ -110,7 +116,7 @@ function AquariumPlay({ initialRun, stage, onHome, onReplay }: { initialRun: Aqu
 
   const previewOrder = orderFor({ ...state, kinds: [...DEFAULT_KINDS], screen: previewIndex });
   const previewItems = previewIndex < 8 ? [] : orderItems({ ...previewOrder, shell: previewOrder.shell + ([10, 15, 16].includes(previewIndex) ? 1 : [8, 19, 20].includes(previewIndex) ? -1 : 0) });
-  const shown = preview ? { ...state, kinds: [...DEFAULT_KINDS], screen: previewIndex, selected: previewItems, completed: previewIndex >= 24 ? CUSTOMER_COUNT : 0, coins: previewIndex >= 24 ? CUSTOMER_COUNT * REWARD : 0 } : { ...state, coins: wallet };
+  const shown = preview ? { ...state, kinds: [...DEFAULT_KINDS], screen: previewIndex, selected: previewItems, completed: previewIndex >= 24 ? CUSTOMER_COUNT : 0, coins: previewIndex >= 24 ? CUSTOMER_COUNT * REWARD : 0 } : { ...state, coins: demo ? state.coins : wallet };
   const send = (action: Action) => {
     if (preview) return;
     dispatch(action);
@@ -128,7 +134,7 @@ function AquariumPlay({ initialRun, stage, onHome, onReplay }: { initialRun: Aqu
       {wide && <Image testID="shellstore-web-background" source={require('../../assets/design/bg/ocean.png')} resizeMode="cover" style={[StyleSheet.absoluteFill, { width, height }]} />}
       <View testID={wide ? 'shellstore-wide' : 'shellstore-portrait'} style={stageSize} aria-hidden={orderOpen} accessibilityElementsHidden={orderOpen} importantForAccessibility={orderOpen ? 'no-hide-descendants' : 'auto'}>
         <View pointerEvents={preview ? 'none' : 'auto'} style={[styles.stage, stageTransform]}>
-          <Board state={shown} scale={scale} preview={preview} dispatch={send} onExit={returnHome} onOrder={() => { if (!preview) { logLearningAction(taskRef.current, 'help'); setOrderOpen(true); } }} />
+          <Board state={shown} scale={scale} preview={preview} dispatch={send} onExit={returnHome} onOrder={() => { if (!preview) { if (!demo) logLearningAction(taskRef.current, 'help'); setOrderOpen(true); } }} />
         </View>
       </View>
       <Modal visible={orderOpen && !preview} transparent animationType="none" supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']} onRequestClose={() => setOrderOpen(false)}>
@@ -136,7 +142,7 @@ function AquariumPlay({ initialRun, stage, onHome, onReplay }: { initialRun: Aqu
           {wide && <Image source={require('../../assets/design/bg/ocean.png')} resizeMode="cover" style={[StyleSheet.absoluteFill, { width, height }]} />}
           <View style={stageSize}>
             <View style={[styles.stage, stageTransform]}>
-              <Board review state={orderReviewState({ ...state, coins: wallet })} scale={scale} preview={false} dispatch={() => setOrderOpen(false)} onExit={() => setOrderOpen(false)} onOrder={() => {}} />
+              <Board review state={orderReviewState(shown)} scale={scale} preview={false} dispatch={() => setOrderOpen(false)} onExit={() => setOrderOpen(false)} onOrder={() => {}} />
             </View>
           </View>
         </View>

@@ -5,6 +5,7 @@ import { StageBackdrop } from '@/components/StageBackdrop';
 import { GameText as Text } from '@/components/GameText';
 import { WalletBadge } from '@/components/WalletBadge';
 import { useAquariumStore } from '@/store/useAquariumStore';
+import { useAquariumDemoStore } from '@/store/useAquariumDemoStore';
 import { ART, SeaItem } from './PortraitArt';
 import { OceanActionButton } from './OceanActionButton';
 import { aquariumStages, CUSTOMER_COUNT, ITEM_NAMES } from './game';
@@ -16,7 +17,10 @@ function Lock() {
 export function AquariumHome({ onStart, onExit, onEnding }: { onStart: (stage: number) => void; onExit: () => void; onEnding: () => void }) {
   const totalServed = useAquariumStore(s => s.totalServed);
   const runs = useAquariumStore(s => s.runs);
-  const stages = aquariumStages(totalServed);
+  const demo = useAquariumDemoStore();
+  const stages = aquariumStages(totalServed).map(entry => demo.enabled
+    ? { ...entry, unlocked: true, completed: demo.runs[entry.stage]?.state.completed ?? 0 }
+    : entry);
   const { width } = useWindowDimensions();
   const compact = width < 650;
   const narrow = width < 360;
@@ -27,7 +31,17 @@ export function AquariumHome({ onStart, onExit, onEnding }: { onStart: (stage: n
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="게임 선택으로 돌아가기" onPress={onExit} style={{ width: 56, height: 56 }}><OceanActionButton icon="back" width={56} height={56} disabled={false} /></Pressable>
         <Text accessibilityRole="header" style={[styles.title, { fontSize: compact ? 23 : 32 }]}>꼬마 수족관</Text>
-        <WalletBadge game="fruitstore" size={compact ? 20 : 24} />
+        {demo.enabled ? <Text style={styles.demoBadge}>시연</Text> : <WalletBadge game="fruitstore" size={compact ? 20 : 24} />}
+      </View>
+      <View style={styles.adminRow}>
+        <Pressable testID="aquarium-demo-toggle" role="checkbox" aria-checked={demo.enabled} accessibilityRole="checkbox" accessibilityLabel="관리자 모드, 시연용 전체 스테이지 열기" accessibilityState={{ checked: demo.enabled }}
+          onPress={() => demo.setEnabled(!demo.enabled)} style={[styles.adminToggle, demo.enabled && styles.adminChecked]}>
+          <View pointerEvents="none" style={[styles.checkbox, demo.enabled && { backgroundColor: '#147BA6' }]}>
+            {demo.enabled && <Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M5 12l5 5L20 6" fill="none" stroke="white" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" /></Svg>}
+          </View>
+          <Text style={styles.adminText}>관리자 모드 (시연)</Text>
+        </Pressable>
+        {demo.enabled && <Text style={styles.adminHint}>시연 기록과 코인은 저장되지 않아요</Text>}
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.welcome}>
@@ -40,7 +54,7 @@ export function AquariumHome({ onStart, onExit, onEnding }: { onStart: (stage: n
         </View>
         <View style={[styles.cards, { maxWidth: 1120 }]}>
           {stages.map(({ stage, kind, completed, unlocked }) => {
-            const resume = !!runs[stage];
+            const resume = demo.enabled ? !!demo.runs[stage] && completed < CUSTOMER_COUNT : !!runs[stage];
             const done = completed === CUSTOMER_COUNT;
             const current = unlocked && !done;
             return <Pressable key={stage} testID={`aquarium-stage-${stage}`} accessibilityRole="button" disabled={!unlocked} accessibilityState={{ disabled: !unlocked }}
@@ -69,6 +83,13 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#008FCD', width: '100%' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
   title: { color: 'white', textShadowColor: '#106D9B', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 4, flexShrink: 1 },
+  adminRow: { alignItems: 'flex-end', paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  adminToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: '#E9FCFFF2', borderRadius: 18, borderWidth: 2, borderColor: 'white' },
+  adminChecked: { backgroundColor: '#FFF2BD', borderColor: '#FFE080' },
+  checkbox: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: '#147BA6', alignItems: 'center', justifyContent: 'center' },
+  adminText: { color: '#145F8A', fontSize: 16 },
+  adminHint: { color: 'white', fontSize: 13 },
+  demoBadge: { color: '#145F8A', fontSize: 20, backgroundColor: '#FFF2BD', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
   content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingBottom: 40 },
   welcome: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 26, gap: 6 },
   bubble: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: '#E9FCFFF5', borderRadius: 30, borderWidth: 4, borderColor: 'white' },
