@@ -52,7 +52,10 @@ export const STAGES: StageConfig[] = [
   { id: 14, name: OCEAN_STAGES[13].name, parts: OCEAN_STAGES[13].parts, slots: false, connectors: false, rotate: false, flip: true, dependency: false },
   { id: 15, name: OCEAN_STAGES[14].name, parts: OCEAN_STAGES[14].parts, slots: false, connectors: false, rotate: true, flip: true, dependency: false },
   { id: 16, name: OCEAN_STAGES[15].name, parts: OCEAN_STAGES[15].parts, slots: false, connectors: false, rotate: true, flip: true, dependency: false },
-  { id: 17, name: OCEAN_STAGES[16].name, parts: OCEAN_STAGES[16].parts, slots: false, connectors: false, rotate: true, flip: true, dependency: true },
+  { id: 17, name: OCEAN_STAGES[16].name, parts: OCEAN_STAGES[16].parts, slots: false, connectors: false, rotate: true, flip: true, dependency: false },
+  { id: 18, name: OCEAN_STAGES[17].name, parts: OCEAN_STAGES[17].parts, slots: false, connectors: false, rotate: true, flip: true, dependency: true },
+  { id: 19, name: OCEAN_STAGES[18].name, parts: OCEAN_STAGES[18].parts, slots: false, connectors: false, rotate: true, flip: true, dependency: true },
+  { id: 20, name: OCEAN_STAGES[19].name, parts: OCEAN_STAGES[19].parts, slots: false, connectors: false, rotate: true, flip: true, dependency: true },
 ];
 
 export function tiltFor(index: number) {
@@ -261,30 +264,48 @@ export function initialPieces(stage: StageConfig) {
   }));
 }
 
-export function stageHint(stage: StageConfig) {
-  const features: string[] = [];
+export type StageFeature = 'rotate' | 'flip' | 'connectors' | 'silhouette' | 'dependency';
 
-  if (stage.connectors) {
-    features.push('연결부');
-  }
-
-  if (!stage.slots) {
-    features.push('실루엣');
-  }
+export function stageFeatures(stage: StageConfig): StageFeature[] {
+  const features: StageFeature[] = [];
 
   if (stage.rotate) {
-    features.push('회전');
+    features.push('rotate');
   }
 
   if (stage.flip) {
-    features.push('뒤집기');
+    features.push('flip');
+  }
+
+  if (stage.connectors) {
+    features.push('connectors');
+  }
+
+  if (!stage.slots) {
+    features.push('silhouette');
   }
 
   if (stage.dependency) {
-    features.push('아래부터');
+    features.push('dependency');
   }
 
-  return features.join(' · ');
+  return features;
+}
+
+const FEATURE_LABELS: Record<StageFeature, string> = {
+  rotate: '회전',
+  flip: '뒤집기',
+  connectors: '연결부',
+  silhouette: '실루엣',
+  dependency: '아래부터'
+};
+
+const HINT_ORDER: StageFeature[] = ['connectors', 'silhouette', 'rotate', 'flip', 'dependency'];
+
+export function stageHint(stage: StageConfig) {
+  return HINT_ORDER.filter((feature) => stageFeatures(stage).includes(feature))
+    .map((feature) => FEATURE_LABELS[feature])
+    .join(' · ');
 }
 
 /** Shape specs are authored against a 460px wide board and scaled from there. */

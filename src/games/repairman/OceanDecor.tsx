@@ -1,11 +1,21 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 
 /** Pure decoration: no events, game state, or puzzle geometry. */
-export function PearlMarker({ size, active }: { size: number; active: boolean }) {
+export type PearlTint = {
+  shell: string;
+  stripe: string;
+  core: string;
+};
+
+export function PearlMarker({ size, active, tint }: { size: number; active: boolean; tint?: PearlTint }) {
+  const shell = tint?.shell ?? (active ? '#FFAEBD' : '#BAF5F0');
+  const stripe = tint?.stripe ?? (active ? '#ED799C' : '#6ACCCB');
+  const core = tint?.core ?? (active ? '#FFF1C9' : '#F3FFFF');
+
   return <Svg pointerEvents="none" width={size} height={size} viewBox="0 0 80 80" style={{ position: 'absolute' }}>
-    <Path d="M12 56Q1 43 11 35Q2 20 20 21Q18 5 34 13Q42 0 50 14Q66 8 64 24Q80 25 69 39Q79 52 64 58L54 71H26Z" fill={active ? '#FFAEBD' : '#BAF5F0'} stroke="white" strokeWidth="4" strokeLinejoin="round" />
-    <Path d="M19 34L30 56M32 23L36 54M48 23L44 54M61 35L51 56" stroke={active ? '#ED799C' : '#6ACCCB'} strokeWidth="3" strokeLinecap="round" />
-    <Circle cx="40" cy="43" r="20" fill={active ? '#FFF1C9' : '#F3FFFF'} stroke="white" strokeWidth="3" />
+    <Path d="M12 56Q1 43 11 35Q2 20 20 21Q18 5 34 13Q42 0 50 14Q66 8 64 24Q80 25 69 39Q79 52 64 58L54 71H26Z" fill={shell} stroke="white" strokeWidth="4" strokeLinejoin="round" />
+    <Path d="M19 34L30 56M32 23L36 54M48 23L44 54M61 35L51 56" stroke={stripe} strokeWidth="3" strokeLinecap="round" />
+    <Circle cx="40" cy="43" r="20" fill={core} stroke="white" strokeWidth="3" />
     <Circle cx="34" cy="32" r="4" fill="white" />
   </Svg>;
 }

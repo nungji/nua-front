@@ -15,5 +15,15 @@ export function RepairmanScene({ game }: GameSceneProps) {
     return <StageMap accent={game.accent} onStart={id => { useRepairmanStore.getState().openStage(id); setStageId(id); }} onExit={back} />;
   }
 
-  return <PlayScreen stageId={stageId} onExit={() => setStageId(null)} />;
+  return (
+    <PlayScreen
+      stageId={stageId}
+      onExit={() => setStageId(null)}
+      onHome={back}
+      onNext={id => {
+        useRepairmanStore.getState().openStage(id);
+        setStageId(id);
+      }}
+    />
+  );
 }
