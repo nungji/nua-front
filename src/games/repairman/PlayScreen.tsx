@@ -2,9 +2,17 @@ import { GameBubble } from '@/components/GameBubble';
 import { GameCharacter } from '@/components/GameCharacter';
 import { CompletedModel } from './CompletedModel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { runOnJS, useSharedValue } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  FadeIn,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Path, Svg } from 'react-native-svg';
 
@@ -25,9 +33,10 @@ import {
   visualCenter
 } from '@/games/repairman/game/physics';
 import { piecePolygon } from '@/games/repairman/game/shapes';
-import { buildPuzzle, findStage, PIECE_PAD, puzzleScale, SNAP_RADIUS, tiltFor } from '@/games/repairman/game/stages';
+import { buildPuzzle, findStage, PIECE_PAD, puzzleScale, SNAP_RADIUS, STAGES, tiltFor } from '@/games/repairman/game/stages';
 import { Piece } from '@/games/repairman/game/types';
 import { useRepairmanStore } from '@/store/useRepairmanStore';
+import { useRepairmanProgress } from '@/store/useRepairmanProgress';
 import { stageScale } from '@/stage';
 import { COLORS, FONT } from '@/theme';
 
@@ -39,6 +48,8 @@ const FLIP_HOLD = 200;
 type PlayScreenProps = {
   stageId: number;
   onExit: () => void;
+  onHome: () => void;
+  onNext: (stageId: number) => void;
 };
 
 export function PlayScreen(props: PlayScreenProps) {
@@ -46,7 +57,7 @@ export function PlayScreen(props: PlayScreenProps) {
   return <PlayRound key={`${props.stageId}-${round}`} {...props} onRestart={() => setRound(value => value + 1)} />;
 }
 
-function PlayRound({ stageId, onExit, onRestart }: PlayScreenProps & { onRestart: () => void }) {
+function PlayRound({ stageId, onExit, onHome, onNext, onRestart }: PlayScreenProps & { onRestart: () => void }) {
   const stage = useMemo(() => findStage(stageId), [stageId]);
 
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -71,6 +82,9 @@ function PlayRound({ stageId, onExit, onRestart }: PlayScreenProps & { onRestart
   const flip = useRepairmanStore((state) => state.flip);
   const miss = useRepairmanStore((state) => state.miss);
   const reset = useRepairmanStore((state) => state.reset);
+  const clearStage = useRepairmanProgress((state) => state.clearStage);
+  const grab = useRepairmanStore((state) => state.grab);
+  const leave = useRepairmanStore((state) => state.leave);
 
   useEffect(() => {
     if (storedStage !== stageId || !useRepairmanStore.getState().taskId) {
@@ -83,6 +97,42 @@ function PlayRound({ stageId, onExit, onRestart }: PlayScreenProps & { onRestart
   const pieces = puzzle.pieces;
   const placedCount = pieces.filter((piece) => placed[piece.id]).length;
   const completed = placedCount === pieces.length;
+
+  useEffect(() => {
+    if (completed) {
+      clearStage(stageId);
+    }
+  }, [completed, clearStage, stageId]);
+
+  // The halo pulses while the result card is up, so the finished object stays the focus.
+  const glow = useSharedValue(0);
+  const [showResult, setShowResult] = useState(false);
+
+  useEffect(() => {
+    if (!completed) {
+      glow.value = withTiming(0, { duration: 160 });
+      setShowResult(false);
+      return;
+    }
+
+    glow.value = withRepeat(withTiming(1, { duration: 780, easing: Easing.inOut(Easing.quad) }), -1, true);
+    const timer = setTimeout(() => setShowResult(true), 900);
+
+    return () => clearTimeout(timer);
+  }, [completed, glow]);
+
+  const glowStyle = useAnimatedStyle(() => ({ opacity: 0.35 + glow.value * 0.65 }));
+
+  // The dim covers the screen and only fades; the card keeps its size and slides 20px down.
+  const cardIn = useSharedValue(0);
+  useEffect(() => {
+    cardIn.value = showResult ? withTiming(1, { duration: 280, easing: Easing.out(Easing.cubic) }) : 0;
+  }, [cardIn, showResult]);
+
+  const cardStyle = useAnimatedStyle(() => ({
+    opacity: cardIn.value,
+    transform: [{ translateY: -20 * (1 - cardIn.value) }]
+  }));
 
   const worldRef = useRef<ReturnType<typeof createWorld> | null>(null);
   const placedRef = useRef(placed);
@@ -299,7 +349,7 @@ function PlayRound({ stageId, onExit, onRestart }: PlayScreenProps & { onRestart
         releaseBody(world, piece.id, centerX, centerY);
       }
 
-      miss();
+      miss(piece.id);
     },
     [flipped, miss, pieces, placed, snap, stage.flip, stage.rotate, turns]
   );
@@ -356,13 +406,14 @@ function PlayRound({ stageId, onExit, onRestart }: PlayScreenProps & { onRestart
       const startX = Math.min(size.width - halfWidth - 2, Math.max(halfWidth + 2, x));
       const startY = Math.min(size.height - halfHeight - 2, Math.max(halfHeight + 2, y));
 
+      grab(pieces[index].id);
       activeIndex.value = index;
       grabDX.value = startX - values[index * 4];
       grabDY.value = startY - values[index * 4 + 1];
       touchX.value = startX;
       touchY.value = startY;
     },
-    [activeIndex, grabDX, grabDY, placedFlags, readGeometry, shapes, size.height, size.width, sizes, touchX, touchY]
+    [activeIndex, grab, grabDX, grabDY, pieces, placedFlags, readGeometry, shapes, size.height, size.width, sizes, touchX, touchY]
   );
 
   const tapAt = useCallback(
@@ -447,7 +498,7 @@ function PlayRound({ stageId, onExit, onRestart }: PlayScreenProps & { onRestart
       <View pointerEvents="none" style={{ position: 'absolute', left: 8 * scale, bottom: 24 * scale }}><GameCharacter game="repairman" width={Math.min(windowWidth * .19, 270 * scale)} height={340 * scale} /></View>
 
       <SafeAreaView className="flex-1" edges={['top', 'bottom']}>
-        <WorkshopHeader title={`${stage.id}. ${puzzle.stageName}`} scale={scale} onExit={onExit} onReset={() => { reset(); onRestart(); }} />
+        <WorkshopHeader title={`${stage.id}. ${puzzle.stageName}`} scale={scale} onExit={() => { leave(); onExit(); }} onReset={() => { reset(); onRestart(); }} />
 
       <View className="flex-1 items-center justify-center" style={{ flexDirection: 'row', gap: 16 * scale, paddingHorizontal: 16 * scale }}>
         <GestureDetector gesture={gesture}>
@@ -514,6 +565,16 @@ function PlayRound({ stageId, onExit, onRestart }: PlayScreenProps & { onRestart
               className="rounded-md"
             />
 
+            {completed ? (
+              <Animated.View pointerEvents="none" style={[styles.glow, glowStyle]}>
+                <Svg width={size.width} height={size.height}>
+                  <Path d={puzzle.silhouette} stroke={COLORS.yellow} strokeWidth={36} strokeLinejoin="round" fill="none" opacity={0.4} />
+                  <Path d={puzzle.silhouette} stroke="#FFF6DB" strokeWidth={16} strokeLinejoin="round" fill="none" opacity={0.7} />
+                  <Path d={puzzle.silhouette} stroke={COLORS.yellow} strokeWidth={5} strokeLinejoin="round" fill="none" />
+                </Svg>
+              </Animated.View>
+            ) : null}
+
             {pieces.map((piece, index) => (
               <GamePiece
                 key={piece.id}
@@ -546,6 +607,49 @@ function PlayRound({ stageId, onExit, onRestart }: PlayScreenProps & { onRestart
           </GameBubble>
         )}
       </View>
+
+      {showResult ? (
+        <View style={styles.resultOverlay}>
+          <Animated.View entering={FadeIn.duration(200)} style={styles.resultDim} />
+          <Animated.View style={[styles.resultCardWrap, cardStyle]}>
+            <View testID="repairman-result" style={styles.resultCard}>
+            <Text style={{ fontFamily: FONT, fontSize: 32, color: '#0E5E93', textAlign: 'center' }}>완성!</Text>
+            <Text style={{ fontFamily: FONT, fontSize: 17, color: '#3F7B94', textAlign: 'center', marginBottom: 4 }}>
+              {stage.id}. {puzzle.stageName}
+            </Text>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="홈"
+              onPress={onHome}
+              style={({ pressed }) => [styles.resultSecondary, { opacity: pressed ? 0.72 : 1 }]}
+            >
+              <Text style={styles.resultSecondaryText}>홈</Text>
+            </Pressable>
+
+            {stageId < STAGES.length ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="다음 스테이지"
+                onPress={() => onNext(stageId + 1)}
+                style={({ pressed }) => [styles.resultPrimary, { opacity: pressed ? 0.82 : 1 }]}
+              >
+                <Text style={styles.resultPrimaryText}>다음 스테이지</Text>
+              </Pressable>
+            ) : null}
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="다시하기"
+              onPress={onRestart}
+              style={({ pressed }) => [styles.resultSecondary, { opacity: pressed ? 0.72 : 1 }]}
+            >
+              <Text style={styles.resultSecondaryText}>다시하기</Text>
+            </Pressable>
+            </View>
+          </Animated.View>
+        </View>
+      ) : null}
       </SafeAreaView>
     </View>
   );
@@ -606,4 +710,67 @@ const styles = {
     borderWidth: 3,
     borderColor: 'rgba(255, 255, 255, 0.85)'
   },
+  glow: {
+    position: 'absolute' as const,
+    left: 0,
+    top: 0
+  },
+  resultOverlay: {
+    position: 'absolute' as const,
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    paddingHorizontal: 24
+  },
+  resultDim: {
+    position: 'absolute' as const,
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(6, 42, 94, 0.42)'
+  },
+  resultCardWrap: {
+    width: '100%' as const,
+    maxWidth: 380
+  },
+  resultCard: {
+    borderRadius: 32,
+    backgroundColor: '#FFF9E8',
+    paddingHorizontal: 22,
+    paddingTop: 22,
+    paddingBottom: 20,
+    gap: 10,
+    boxShadow: '0 10px 0 #0087DB'
+  },
+  resultPrimary: {
+    height: 62,
+    borderRadius: 22,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: '#FF8A3D',
+    boxShadow: '0 6px 0 #C75A16'
+  },
+  resultPrimaryText: {
+    fontFamily: FONT,
+    fontSize: 24,
+    color: '#FFFFFF'
+  },
+  resultSecondary: {
+    height: 58,
+    borderRadius: 22,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: '#BFE6F2'
+  },
+  resultSecondaryText: {
+    fontFamily: FONT,
+    fontSize: 22,
+    color: '#167CA2'
+  }
 };

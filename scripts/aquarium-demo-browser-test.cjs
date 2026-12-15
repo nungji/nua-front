@@ -11,6 +11,11 @@ const record = page => page.evaluate(() => localStorage.getItem('nua.learning.v1
     for (const mobile of [false, true]) {
       const s = await session(browser, mobile);
       const { page, press, button } = s;
+      const serverPlays = [];
+      await page.route('**/plays', async route => {
+        if (route.request().method() === 'POST') serverPlays.push(route.request().postDataJSON());
+        await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+      });
       try {
         await page.goto(base + '/games/fruitstore');
         const toggle = page.getByTestId('aquarium-demo-toggle');
@@ -65,6 +70,7 @@ const record = page => page.evaluate(() => localStorage.getItem('nua.learning.v1
 
         await press(toggle);
         assert.equal(await toggle.getAttribute('aria-checked'), 'false');
+        assert.equal(serverPlays.length, 0, 'demo never sends play records to the server');
         for (let stage = 2; stage <= 5; stage++) assert(await page.getByTestId(`aquarium-stage-${stage}`).isDisabled(), 'demo never unlocks real stages');
         assert.equal(await record(page), before);
         await press(page.getByTestId('aquarium-stage-1'));

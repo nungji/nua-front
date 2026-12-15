@@ -1,88 +1,84 @@
+/**
+ * Layout for the repairman stage map.
+ *
+ * The map is a top-down sandbank: stage 1 sits at the bottom of the scroll and the numbers
+ * climb upwards. Every size below is authored against DESIGN_FRAME (1280 x 832); StageMap
+ * multiplies them by stageScale and hands the results back through `MapLayout`, so the same
+ * numbers work on a phone and on a tablet.
+ */
 export const MAP = {
-  elevation: (60 * Math.PI) / 180,
-  stepY: 92,
-  sway: 76,
-  swayFrequency: 0.5,
-  topPadding: 140,
-  bottomPadding: 330,
-  gridSpacing: 92,
-  gridHalfWidth: 420
-};
-
-const SQUASH = Math.cos(MAP.elevation);
-const TILT = Math.atan(Math.tan((20 * Math.PI) / 180) / SQUASH);
+  /** Rock diameter. Big enough for a five year old finger. */
+  stone: 100,
+  /** Vertical distance between rock centres. Must stay above `stone` so the name label fits. */
+  stepY: 122,
+  /** Horizontal amplitude of the wave the rocks follow. */
+  sway: 66,
+  /** Radians per node. A dense wave reads as a hand-drawn trail instead of a grid. */
+  swayFrequency: 1.15,
+  /** Room above the highest rock for the map to breathe. */
+  topPadding: 150,
+  /** Room below rock 1 so the rock clears the preview sheet. */
+  bottomPadding: 360
+} as const;
 
 export type MapPoint = {
   x: number;
   y: number;
 };
 
-export function projectPoint(u: number, v: number): MapPoint {
-  const cos = Math.cos(TILT);
-  const sin = Math.sin(TILT);
-
-  return {
-    x: u * cos - v * sin,
-    y: -(u * sin + v * cos) * SQUASH
-  };
-}
-
 export type MapNode = {
   id: number;
   x: number;
   y: number;
-  scale: number;
 };
 
-export function mapContentHeight(count: number, stepY: number = MAP.stepY) {
-  return MAP.topPadding + MAP.bottomPadding + Math.max(0, count - 1) * stepY;
+/** Every layout knob that StageMap scales before asking for nodes. */
+export type MapLayout = {
+  stepY?: number;
+  stone?: number;
+  sway?: number;
+  topPadding?: number;
+  bottomPadding?: number;
+};
+
+function resolve(layout: MapLayout) {
+  return {
+    stepY: layout.stepY ?? MAP.stepY,
+    stone: layout.stone ?? MAP.stone,
+    sway: layout.sway ?? MAP.sway,
+    topPadding: layout.topPadding ?? MAP.topPadding,
+    bottomPadding: layout.bottomPadding ?? MAP.bottomPadding
+  };
 }
 
-export function buildMapNodes(count: number, width: number, stepY: number = MAP.stepY): MapNode[] {
-  const height = mapContentHeight(count, stepY);
+export function mapContentHeight(count: number, layout: MapLayout = {}) {
+  const { stepY, topPadding, bottomPadding } = resolve(layout);
+
+  return Math.round(topPadding + bottomPadding + Math.max(0, count - 1) * stepY);
+}
+
+/**
+ * Rocks climb from the bottom (stage 1) to the top (last stage). The sway is clamped so a rock
+ * never pushes past the panel edge, whatever the screen width is.
+ */
+export function buildMapNodes(count: number, width: number, layout: MapLayout = {}): MapNode[] {
+  const { stepY, stone, sway, bottomPadding } = resolve(layout);
+  const height = mapContentHeight(count, layout);
+  const swing = Math.max(0, Math.min(sway, width / 2 - stone / 2 - 12));
   const nodes: MapNode[] = [];
 
   for (let index = 0; index < count; index += 1) {
-    const depth = count === 1 ? 0 : index / (count - 1);
-
     nodes.push({
       id: index + 1,
-      x: width / 2 + Math.sin(index * MAP.swayFrequency) * MAP.sway,
-      y: height - MAP.bottomPadding - index * stepY,
-      scale: 1 - depth * 0.16
+      x: Math.round(width / 2 + Math.sin(index * MAP.swayFrequency) * swing),
+      y: Math.round(height - bottomPadding - index * stepY)
     });
   }
 
   return nodes;
 }
 
-export function buildGridLines(width: number, height: number) {
-  const centerX = width / 2;
-  const centerY = height / 2;
-  const reach = (width + height) * 1.4;
-  const lines: { from: MapPoint; to: MapPoint }[] = [];
-
-  const family = (direction: MapPoint) => {
-    const length = Math.hypot(direction.x, direction.y);
-    const unitX = direction.x / length;
-    const unitY = direction.y / length;
-    const normalX = -unitY;
-    const normalY = unitX;
-    const span = Math.abs(normalX) * width + Math.abs(normalY) * height + MAP.gridSpacing * 2;
-
-    for (let offset = -span; offset <= span; offset += MAP.gridSpacing) {
-      const baseX = centerX + normalX * offset;
-      const baseY = centerY + normalY * offset;
-
-      lines.push({
-        from: { x: baseX - unitX * reach, y: baseY - unitY * reach },
-        to: { x: baseX + unitX * reach, y: baseY + unitY * reach }
-      });
-    }
-  };
-
-  family(projectPoint(1, 1));
-  family(projectPoint(1, -1));
-
-  return lines;
+/** Dashed footpath that joins the rocks, drawn on the sand behind them. */
+export function trailPath(nodes: MapNode[]) {
+  return nodes.map((node, index) => `${index === 0 ? 'M' : 'L'}${node.x},${node.y}`).join(' ');
 }

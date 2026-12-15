@@ -1,6 +1,7 @@
 import { useLearningStore, logLearningAction } from '@/store/useLearningStore';
 import { balance } from '@/learning/model';
 import { trackAquarium } from '@/learning/aquarium';
+import { trackAquariumPlay, type AquariumPlay } from './trackPlay';
 import { GameText as Text } from '@/components/GameText';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
@@ -64,13 +65,17 @@ function AquariumPlay({ initialRun, stage, demo = false, onHome, onReplay }: { i
   const [state, rawDispatch] = useReducer(gameReducer, initialRun.state);
   const stateRef = useRef(state);
   const taskRef = useRef<string | null>(initialRun.taskId);
+  const playRef = useRef<AquariumPlay>(null);
   const wallet = useLearningStore(saved => balance(saved.data, 'fruitstore'));
   const dispatch = useCallback((action: Action) => {
     if (preview) return;
     const previous = stateRef.current;
     const next = gameReducer(previous, action);
     if (next === previous) return;
-    if (!demo) taskRef.current = trackAquarium(previous, next, action, taskRef.current);
+    if (!demo) {
+      taskRef.current = trackAquarium(previous, next, action, taskRef.current);
+      playRef.current = trackAquariumPlay(previous, next, action, playRef.current, stage);
+    }
     const progress = useAquariumStore.getState();
     if (!demo) progress.remember(next.totalServed, completedOrdersFor(next));
     if (previous.screen === 24 && next.screen === 0) {
@@ -84,6 +89,7 @@ function AquariumPlay({ initialRun, stage, demo = false, onHome, onReplay }: { i
     rawDispatch(action);
   }, [preview, demo, stage, onHome]);
   const [orderOpen, setOrderOpen] = useState(false);
+  useEffect(() => () => playRef.current?.finish(false), []);
   const returnHome = useCallback(() => {
     if (!preview && !demo && [24, ENDING_SCREEN].includes(stateRef.current.screen)) useAquariumStore.getState().clearRun(stage);
     onHome();

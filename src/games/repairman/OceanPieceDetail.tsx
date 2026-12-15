@@ -5,7 +5,7 @@ import type { Piece } from './game/types';
 const FACES: Record<number, string> = {
   1: 'pearl', 2: 'body', 3: 'head', 4: 'stem', 5: 'shell', 6: 'head',
   7: 'body', 8: 'cap', 9: 'hull', 10: 'head', 11: 'body', 12: 'body',
-  13: 'body', 15: 'body', 16: 'tower', 17: 'hall'
+  13: 'body', 15: 'body', 16: 'tower', 20: 'hall'
 };
 
 export function OceanPieceDetail({ piece }: { piece: Piece }) {
@@ -17,7 +17,7 @@ export function OceanPieceDetail({ piece }: { piece: Piece }) {
   const h = piece.height;
   const face = FACES[stage] === part;
   const unit = Math.min(w, h);
-  const cy = stage === 17 ? h * .18 : piece.shape === 'dome' ? h * .63 : h * .5;
+  const cy = stage === 20 ? h * .18 : piece.shape === 'dome' ? h * .63 : h * .5;
   const eye = Math.max(1.5, unit * 0.045);
   return <G>
     {(/shell|cap|head/.test(part) && piece.shape === 'dome') && <G stroke="#FFFFFF55" strokeWidth={Math.max(2, w * 0.025)} strokeLinecap="round">
